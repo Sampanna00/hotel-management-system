@@ -9,7 +9,7 @@ https://docs.djangoproject.com/en/5.2/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
-
+#
 from pathlib import Path
 import os
 from dotenv import load_dotenv
@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    
+
     # Hotel Management applications
     "apps.core.apps.CoreConfig",
     "apps.accounts.apps.AccountsConfig",
