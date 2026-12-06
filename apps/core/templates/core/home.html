@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}ABC Hotel: leave the light on{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+
+{# ═════════ 1. HERO ═════════ #}
+<section class="hero" id="top" style="background-image:url('{% static 'images/hero.jpg' %}')">
+  <p class="hero__side mono">Reception never closes &nbsp;/&nbsp; Est. 2009</p>
+  <p class="hero__meta mono">Your City<br>Hotel &amp; kitchen</p>
+
+  <h1 class="hero__title">
+    <span class="l1">Leave</span>
+    <span class="l2">the light</span>
+    <span class="l3">on.</span>
+  </h1>
+
+  <a class="hero__scroll mono" href="#about">Scroll <span aria-hidden="true">↓</span></a>
+</section>
+
+{# ═════════ 2. ABOUT ═════════ #}
+<section class="about" id="about">
+  <div class="about__imgs">
+    <figure class="about__big rv">
+      <img src="{% static 'images/about-1.jpg' %}" alt="The front of ABC Hotel in evening light" loading="lazy">
+    </figure>
+    <figure class="about__small rv">
+      <img src="{% static 'images/about-2.jpg' %}" alt="A brass room key on the reception desk" loading="lazy">
+    </figure>
+    <p class="about__cap mono rv">Plate 01 / 02<br>The house, and the key.</p>
+  </div>
+
+  <div class="about__text">
+    <p class="mono label rv">About the house</p>
+    <h2 class="rv">A small hotel that <em>knows your name</em> by the second morning.</h2>
+    <p class="rv">
+      ABC Hotel has forty rooms, one kitchen and a front desk that answers at any hour.
+      We keep it small on purpose, so the person who checks you in is the person who
+      brings your tea.
+    </p>
+    {# EDIT these three facts to match your hotel #}
+    <dl class="facts rv">
+      <div><dt class="mono">Rooms</dt><dd>40</dd></div>
+      <div><dt class="mono">Reception</dt><dd>24h</dd></div>
+      <div><dt class="mono">Kitchen opens</dt><dd>07:00</dd></div>
+    </dl>
+  </div>
+</section>
+
+{# ═════════ 3. ROOMS ═════════ #}
+<section class="rooms" id="rooms">
+  <header class="rooms__head">
+    <h2 class="rv">Rooms,<br><em>by number.</em></h2>
+    <p class="mono rv">Hover a line to see the room.<br>Prices are per night.</p>
+  </header>
+
+  {# Replace with a {% for room in rooms %} loop when you wire your model #}
+  <ol class="index">
+    <li class="row rv" data-img="{% static 'images/rooms/r101.jpg' %}">
+      <a href="/rooms/">
+        <span class="row__no mono">101</span>
+        <span class="row__name">The Courtyard</span>
+        <span class="row__sleeps mono">Sleeps 2</span>
+        <span class="row__price mono">Rs. 6,500</span>
+        <span class="row__arrow" aria-hidden="true">↗</span>
+        <img class="row__thumb" src="{% static 'images/rooms/r101.jpg' %}" alt="The Courtyard room" loading="lazy">
+        <span class="row__note">Ground floor, opens onto the garden.</span>
+      </a>
+    </li>
+    <li class="row rv" data-img="{% static 'images/rooms/r204.jpg' %}">
+      <a href="/rooms/">
+        <span class="row__no mono">204</span>
+        <span class="row__name">The Writer's Attic</span>
+        <span class="row__sleeps mono">Sleeps 2</span>
+        <span class="row__price mono">Rs. 8,000</span>
+        <span class="row__arrow" aria-hidden="true">↗</span>
+        <img class="row__thumb" src="{% static 'images/rooms/r204.jpg' %}" alt="The Writer's Attic room" loading="lazy">
+        <span class="row__note">Sloped ceiling, a proper desk, a window worth staring out of.</span>
+      </a>
+    </li>
+    <li class="row rv" data-img="{% static 'images/rooms/r312.jpg' %}">
+      <a href="/rooms/">
+        <span class="row__no mono">312</span>
+        <span class="row__name">Corner Suite</span>
+        <span class="row__sleeps mono">Sleeps 4</span>
+        <span class="row__price mono">Rs. 14,000</span>
+        <span class="row__arrow" aria-hidden="true">↗</span>
+        <img class="row__thumb" src="{% static 'images/rooms/r312.jpg' %}" alt="The Corner Suite" loading="lazy">
+        <span class="row__note">Two walls of glass and room for the whole family.</span>
+      </a>
+    </li>
+    <li class="row rv" data-img="{% static 'images/rooms/r401.jpg' %}">
+      <a href="/rooms/">
+        <span class="row__no mono">401</span>
+        <span class="row__name">The Roof Room</span>
+        <span class="row__sleeps mono">Sleeps 2</span>
+        <span class="row__price mono">Rs. 11,000</span>
+        <span class="row__arrow" aria-hidden="true">↗</span>
+        <img class="row__thumb" src="{% static 'images/rooms/r401.jpg' %}" alt="The Roof Room" loading="lazy">
+        <span class="row__note">Top floor. Morning tea arrives outside your door.</span>
+      </a>
+    </li>
+  </ol>
+
+  <div class="rooms__cta rv">
+    <a class="btn btn--rust" href="/reservations/">Reserve a room <span aria-hidden="true">→</span></a>
+    <a class="link" href="/rooms/">See every room</a>
+  </div>
+
+  <div class="preview" aria-hidden="true"><img alt=""></div>
+</section>
+
+{# ═════════ 4. FOOD ═════════ #}
+<section class="dining" id="dining">
+  <div class="dining__imgs">
+    <figure class="dining__big rv">
+      <img src="{% static 'images/food-1.jpg' %}" alt="Steam rising from momo in the ABC kitchen" loading="lazy">
+      <figcaption class="mono">The pass, 18:40.</figcaption>
+    </figure>
+    <figure class="dining__small rv">
+      <img src="{% static 'images/food-2.jpg' %}" alt="Long tables in the ABC dining room" loading="lazy">
+    </figure>
+  </div>
+
+  <div class="dining__body">
+    <p class="mono label rv">The kitchen</p>
+    <h2 class="rv">What people<br><em>order twice.</em></h2>
+
+    {# Replace with a {% for dish in popular_dishes %} loop when you wire your model #}
+    <ol class="dishes">
+      <li class="rv">
+        <span class="dishes__n mono">01</span>
+        <div>
+          <h3>Dal bhat set</h3>
+          <p>Lentils, rice, seasonal greens, pickle and a spoon of ghee.</p>
+        </div>
+        <span class="dishes__p mono">Rs. 650</span>
+      </li>
+      <li class="rv">
+        <span class="dishes__n mono">02</span>
+        <div>
+          <h3>Steamed momo</h3>
+          <p>Hand-folded, served with a sharp tomato achar.</p>
+        </div>
+        <span class="dishes__p mono">Rs. 420</span>
+      </li>
+      <li class="rv">
+        <span class="dishes__n mono">03</span>
+        <div>
+          <h3>Sekuwa, timur salt</h3>
+          <p>Grilled over charcoal, finished with Sichuan pepper salt.</p>
+        </div>
+        <span class="dishes__p mono">Rs. 780</span>
+      </li>
+      <li class="rv">
+        <span class="dishes__n mono">04</span>
+        <div>
+          <h3>Rice pudding</h3>
+          <p>Slow-cooked with cardamom. Served warm, always.</p>
+        </div>
+        <span class="dishes__p mono">Rs. 320</span>
+      </li>
+    </ol>
+
+    <a class="btn btn--brass rv" href="/menu/">Browse the full menu <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+{# ═════════ 5. TABLE BOOKING ═════════ #}
+<section class="table" id="table">
+  <div class="table__intro">
+    <h2 class="rv">A table,<br><em>tonight?</em></h2>
+    <p class="rv">Dinner is a single long evening, not a rush of turns.
+       Tell us when and how many and we'll hold the table.</p>
+    <ul class="table__hours mono rv">
+      <li><span>Lunch</span><i></i><b>12:00 – 14:30</b></li>
+      <li><span>Dinner</span><i></i><b>18:30 – 22:30</b></li>
+      <li><span>Closed</span><i></i><b>Never</b></li>
+    </ul>
+  </div>
+
+  <form class="slip rv" action="/restaurant/book/" method="post">
+    {% csrf_token %}
+    <p class="slip__title mono">Dine-in reservation</p>
+
+    <div class="slip__grid">
+      <div class="f f--wide">
+        <label class="mono" for="t-name">Name</label>
+        <input id="t-name" name="name" type="text" autocomplete="name" required>
+      </div>
+      <div class="f f--wide">
+        <label class="mono" for="t-phone">Phone</label>
+        <input id="t-phone" name="phone" type="tel" autocomplete="tel" required>
+      </div>
+      <div class="f">
+        <label class="mono" for="t-date">Date</label>
+        <input id="t-date" name="date" type="date" data-today required>
+      </div>
+      <div class="f">
+        <label class="mono" for="t-time">Time</label>
+        <select id="t-time" name="time" required>
+          <option value="" disabled selected>Pick</option>
+          <option>12:00</option><option>13:00</option><option>14:00</option>
+          <option>18:30</option><option>19:30</option><option>20:30</option><option>21:30</option>
+        </select>
+      </div>
+      <div class="f">
+        <label class="mono" for="t-guests">Guests</label>
+        <input id="t-guests" name="guests" type="number" min="1" max="20" value="2" required>
+      </div>
+      <div class="f f--full">
+        <label class="mono" for="t-notes">Anything we should know</label>
+        <textarea id="t-notes" name="notes" rows="2" placeholder="Allergies, a birthday, a high chair"></textarea>
+      </div>
+    </div>
+
+    <button class="slip__go" type="submit">Hold my table <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+
+{# ═════════ 6. GUEST NOTES ═════════ #}
+<section class="notes" id="notes">
+  <h2 class="notes__title rv">Left at<br><em>the desk.</em></h2>
+
+  {# IMPORTANT: replace these with real guest comments (with permission). #}
+  <div class="notes__board">
+    <blockquote class="note note--a rv">
+      <p>Arrived at one in the morning and there was still soup on the stove.</p>
+      <footer class="mono">Anil, room 204</footer>
+    </blockquote>
+    <blockquote class="note note--b rv">
+      <p>The tea on the roof was the best hour of our trip.</p>
+      <footer class="mono">Sara &amp; Dev, room 401</footer>
+    </blockquote>
+    <blockquote class="note note--c rv">
+      <p>Small, quiet, and somehow they remembered we don't take sugar.</p>
+      <footer class="mono">M. Thapa, room 101</footer>
+    </blockquote>
+  </div>
+</section>
+
+{% endblock %}
