@@ -63,6 +63,13 @@ class Reservation(models.Model):
         CANCELLED = "CANCELLED", "Cancelled"
         REJECTED = "REJECTED", "Rejected"
 
+    # Statuses that hold a room. Same set the exclusion constraint uses.
+    ACTIVE_STATUSES = (
+        Status.PENDING,
+        Status.CONFIRMED,
+        Status.CHECKED_IN,
+    )
+
     booking_number = models.CharField(
         max_length=37,
         unique=True,
@@ -212,6 +219,25 @@ class Reservation(models.Model):
         ]
 
     # --------------------------------------------------------
+    # HELPER: VALUES CURRENTLY STORED IN THE DATABASE
+    # --------------------------------------------------------
+
+    def _previous_values(self):
+        """
+        Return the saved room, guests and status for an existing
+        reservation, or None for a new one.
+        """
+        if self._state.adding or not self.pk:
+            return None
+
+        return (
+            type(self).objects
+            .filter(pk=self.pk)
+            .values("room_id", "guests", "status")
+            .first()
+        )
+
+    # --------------------------------------------------------
     # MODEL VALIDATION
     # --------------------------------------------------------
 
@@ -231,8 +257,22 @@ class Reservation(models.Model):
                     "Check-out must be after check-in."
                 )
 
-        # Validate room occupancy and maintenance status.
-        if self.room_id and self.guests is not None:
+
+        previous = self._previous_values()
+
+        needs_room_check = (
+            self.room_id
+            and self.guests is not None
+            and self.status in self.ACTIVE_STATUSES
+            and (
+                previous is None
+                or previous["room_id"] != self.room_id
+                or previous["guests"] != self.guests
+                or previous["status"] not in self.ACTIVE_STATUSES
+            )
+        )
+
+        if needs_room_check:
 
             room = self.room
 
@@ -242,7 +282,7 @@ class Reservation(models.Model):
                     f"{room.room_type.max_occupancy} guests."
                 )
 
-            if room.status == "MAINTENANCE":
+            if room.status == room.Status.MAINTENANCE:
                 errors["room"] = (
                     "This room is currently under maintenance."
                 )
@@ -256,15 +296,24 @@ class Reservation(models.Model):
 
     def save(self, *args, **kwargs):
         """
-        Capture room price when the reservation is created.
-        Recalculate the total whenever booking dates change.
+        Capture room price when the reservation is created (or when its
+        room is changed). Recalculate the total whenever dates change.
         """
 
         is_new = self._state.adding
 
-        # Capture the room's current nightly price only once.
-        if is_new and self.room_id:
-            self.price_per_night = self.room.price_per_night
+        if self.room_id:
+
+            if is_new:
+                # Capture the room's current nightly price once.
+                self.price_per_night = self.room.price_per_night
+
+            else:
+
+                previous = self._previous_values()
+
+                if previous and previous["room_id"] != self.room_id:
+                    self.price_per_night = self.room.price_per_night
 
         # Calculate the number of nights.
         if (
