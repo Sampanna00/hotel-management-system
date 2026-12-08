@@ -7,8 +7,8 @@
 {% block content %}
 
 {# ═════════ 1. HERO ═════════ #}
-<section class="hero" id="top" style="background-image:url('{% static 'images/hero.jpg' %}')">
-  <p class="hero__side mono">Reception never closes &nbsp;/&nbsp; Est. 2009</p>
+<section class="hero" id="top" style="background-image:url('{% static 'images/phewa-lake.jpg' %}')">
+
   <p class="hero__meta mono">Your City<br>Hotel &amp; kitchen</p>
 
   <h1 class="hero__title">
@@ -52,64 +52,41 @@
 {# ═════════ 3. ROOMS ═════════ #}
 <section class="rooms" id="rooms">
   <header class="rooms__head">
-    <h2 class="rv">Rooms,<br><em>by number.</em></h2>
-    <p class="mono rv">Hover a line to see the room.<br>Prices are per night.</p>
+    <h2 class="rv">Our <em>rooms.</em></h2>
+    <p class="mono rv">Prices are per night.</p>
   </header>
 
-  {# Replace with a {% for room in rooms %} loop when you wire your model #}
-  <ol class="index">
-    <li class="row rv" data-img="{% static 'images/rooms/r101.jpg' %}">
-      <a href="/rooms/">
-        <span class="row__no mono">101</span>
-        <span class="row__name">The Courtyard</span>
-        <span class="row__sleeps mono">Sleeps 2</span>
-        <span class="row__price mono">Rs. 6,500</span>
-        <span class="row__arrow" aria-hidden="true">↗</span>
-        <img class="row__thumb" src="{% static 'images/rooms/r101.jpg' %}" alt="The Courtyard room" loading="lazy">
-        <span class="row__note">Ground floor, opens onto the garden.</span>
+  <ul class="rooms__grid">
+    {% for room in rooms %}
+    <li class="room rv">
+      <a class="room__media" href="/rooms/" aria-label="View {{ room.room_type.name }}, room {{ room.room_number }}">
+        {% if room.image %}
+        <img src="{{ room.image.url }}" alt="{{ room.room_type.name }}, room {{ room.room_number }}" loading="lazy">
+        {% endif %}
+        <span class="room__no mono">No. {{ room.room_number }}</span>
       </a>
+
+      <div class="room__body">
+        <h3 class="room__name">{{ room.room_type.name }}</h3>
+        <p class="room__meta mono">
+          <span>Sleeps {{ room.room_type.max_occupancy }}</span>
+          <span>Rs. {{ room.price_per_night|floatformat:"0" }} / night</span>
+        </p>
+        <p class="room__desc">
+          {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at ABC Hotel.{% endif %}
+        </p>
+        <a class="link room__link" href="/reservations/">Reserve this room →</a>
+      </div>
     </li>
-    <li class="row rv" data-img="{% static 'images/rooms/r204.jpg' %}">
-      <a href="/rooms/">
-        <span class="row__no mono">204</span>
-        <span class="row__name">The Writer's Attic</span>
-        <span class="row__sleeps mono">Sleeps 2</span>
-        <span class="row__price mono">Rs. 8,000</span>
-        <span class="row__arrow" aria-hidden="true">↗</span>
-        <img class="row__thumb" src="{% static 'images/rooms/r204.jpg' %}" alt="The Writer's Attic room" loading="lazy">
-        <span class="row__note">Sloped ceiling, a proper desk, a window worth staring out of.</span>
-      </a>
-    </li>
-    <li class="row rv" data-img="{% static 'images/rooms/r312.jpg' %}">
-      <a href="/rooms/">
-        <span class="row__no mono">312</span>
-        <span class="row__name">Corner Suite</span>
-        <span class="row__sleeps mono">Sleeps 4</span>
-        <span class="row__price mono">Rs. 14,000</span>
-        <span class="row__arrow" aria-hidden="true">↗</span>
-        <img class="row__thumb" src="{% static 'images/rooms/r312.jpg' %}" alt="The Corner Suite" loading="lazy">
-        <span class="row__note">Two walls of glass and room for the whole family.</span>
-      </a>
-    </li>
-    <li class="row rv" data-img="{% static 'images/rooms/r401.jpg' %}">
-      <a href="/rooms/">
-        <span class="row__no mono">401</span>
-        <span class="row__name">The Roof Room</span>
-        <span class="row__sleeps mono">Sleeps 2</span>
-        <span class="row__price mono">Rs. 11,000</span>
-        <span class="row__arrow" aria-hidden="true">↗</span>
-        <img class="row__thumb" src="{% static 'images/rooms/r401.jpg' %}" alt="The Roof Room" loading="lazy">
-        <span class="row__note">Top floor. Morning tea arrives outside your door.</span>
-      </a>
-    </li>
-  </ol>
+    {% empty %}
+    <li class="rooms__empty">Rooms coming soon.</li>
+    {% endfor %}
+  </ul>
 
   <div class="rooms__cta rv">
     <a class="btn btn--rust" href="/reservations/">Reserve a room <span aria-hidden="true">→</span></a>
     <a class="link" href="/rooms/">See every room</a>
   </div>
-
-  <div class="preview" aria-hidden="true"><img alt=""></div>
 </section>
 
 {# ═════════ 4. FOOD ═════════ #}

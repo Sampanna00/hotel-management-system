@@ -1,9 +1,9 @@
 :root{
   --paper:#EEE7D9; --paper-2:#E2D9C6; --ink:#16120E;
   --rust:#B5441B; --brass:#C29A52; --moss:#232C1D;
-  --serif:'Fraunces',Georgia,serif;
-  --sans:'Schibsted Grotesk',system-ui,sans-serif;
-  --mono:'DM Mono',ui-monospace,monospace;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Jost',system-ui,sans-serif;
+  --mono:'Jost',system-ui,sans-serif;
   --pad:clamp(1rem,3.2vw,2.75rem);
   --nav-h:4.5rem;
 }
@@ -129,42 +129,31 @@ body:not(.page-home) main{padding-top:var(--nav-h)}
 }
 
 /* ═══ 3. ROOMS ═══ */
-.rooms{padding:6rem var(--pad) 7rem;position:relative}
+.rooms{padding:6rem var(--pad) 7rem}
 .rooms__head{display:flex;justify-content:space-between;align-items:flex-end;gap:2rem;margin-bottom:3rem}
-.rooms__head h2{font-size:clamp(3rem,9vw,9rem)}
-.rooms__head p{opacity:.6;max-width:14rem;line-height:1.7}
-.index{border-top:1px solid var(--ink)}
-.row{border-bottom:1px solid var(--ink)}
-.row a{display:grid;grid-template-columns:5rem 1fr 8rem 10rem 2rem;align-items:baseline;gap:1rem;padding:1.4rem 0;
-  transition:padding .4s,opacity .3s}
-.row__name{font:300 clamp(2rem,5.2vw,5rem)/1 var(--serif);letter-spacing:-.03em}
-.row__arrow{font-size:1.6rem;text-align:right;transition:transform .3s}
-.row__thumb,.row__note{display:none}
-@media (hover:hover){
-  .index:hover .row:not(:hover){opacity:.28}
-  .row:hover a{padding-left:1.25rem}
-  .row:hover .row__name{font-style:italic;color:var(--rust)}
-  .row:hover .row__arrow{transform:translate(4px,-4px) rotate(8deg)}
-}
-.rooms__cta{margin-top:3rem;display:flex;gap:2rem;align-items:center;flex-wrap:wrap}
-.preview{position:fixed;left:0;top:0;width:min(22rem,34vw);aspect-ratio:4/5;pointer-events:none;z-index:40;
-  opacity:0;transition:opacity .25s;overflow:hidden;border:1px solid var(--ink)}
-.preview.on{opacity:1}
-.preview img{width:100%;height:100%;object-fit:cover}
-@media (hover:none),(max-width:760px){
-  .preview{display:none}
-  .row a{grid-template-columns:4rem 1fr auto;grid-template-areas:"no name arrow" "thumb thumb thumb" "sleeps price price" "note note note";row-gap:.8rem}
-  .row__no{grid-area:no}.row__name{grid-area:name}.row__arrow{grid-area:arrow}
-  .row__thumb{display:block;grid-area:thumb;width:100%;aspect-ratio:16/10;object-fit:cover}
-  .row__sleeps{grid-area:sleeps}.row__price{grid-area:price;text-align:right}
-  .row__note{display:block;grid-area:note;opacity:.7;font-size:.95rem}
-}
+.rooms__head h2{font-size:clamp(3rem,8vw,7.5rem)}
+.rooms__head h2 em{color:var(--rust)}
+.rooms__head p{opacity:.6}
 
+.rooms__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:3rem 1.6rem}
+.room{display:flex;flex-direction:column}
+.room__media{display:block;position:relative;overflow:hidden;aspect-ratio:4/3;background:var(--paper-2)}
+.room__media img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.room:hover .room__media img{transform:scale(1.04)}
+.room__no{position:absolute;left:.8rem;top:.8rem;background:var(--paper);padding:.35rem .65rem}
+.room__body{display:flex;flex-direction:column;gap:.55rem;padding-top:1.1rem;flex:1}
+.room__name{font-size:clamp(1.7rem,2.6vw,2.3rem)}
+.room__meta{display:flex;justify-content:space-between;gap:1rem;opacity:.75;padding-bottom:.7rem;border-bottom:1px solid rgba(22,18,14,.25)}
+.room__desc{opacity:.78;font-size:.97rem}
+.room__link{align-self:flex-start;margin-top:auto;padding-top:.2rem}
+.rooms__empty{grid-column:1/-1;opacity:.6}
+.rooms__cta{margin-top:4rem;display:flex;gap:2rem;align-items:center;flex-wrap:wrap}
+@media (max-width:700px){.rooms__head{flex-direction:column;align-items:flex-start;gap:1rem}}
 /* ═══ 4. DINING ═══ */
 .dining{background:var(--moss);color:var(--paper);padding:7rem var(--pad);display:grid;
   grid-template-columns:repeat(12,1fr);gap:3rem 1rem}
 .dining__imgs{grid-column:1/6;margin-top:-4rem;position:relative}
-.dining__big img{width:100%;aspect-ratio:4/5;object-fit:cover;height: ;}
+.dining__big img{width:100%;aspect-ratio:4/5;object-fit:cover;height: }
 .dining__big figcaption{margin-top:.6rem;opacity:.6}
 .dining__small{width:70%;margin:-4rem 0 0 auto;position:relative;transform:translateX(18%)}
 .dining__small img{aspect-ratio:3/2;object-fit:cover;border:8px solid var(--moss)}
@@ -275,3 +264,19 @@ body:not(.page-home) main{padding-top:var(--nav-h)}
   .foot__grid{grid-template-columns:1fr 1fr}
 }
 @media (max-width:560px){.foot__grid{grid-template-columns:1fr}}
+
+
+/* ═══ TYPE TUNING (Cormorant + Jost) ═══ */
+h1,h2,h3{font-weight:500;letter-spacing:-.02em;line-height:.98}
+.hero__title{font-weight:500;line-height:.9}
+.hero__title .l2{font-weight:500}
+.nav__logo{font-weight:700;letter-spacing:-.02em}
+.facts dd{font-weight:500;letter-spacing:-.01em}
+.note p{font-weight:500;letter-spacing:0}
+.foot__line{font-weight:500;letter-spacing:-.02em}
+.foot__tag b{font-weight:600}
+.dishes h3,.room__name{font-weight:600}
+.mono{font-size:.74rem;letter-spacing:.14em}
+@media (max-width:900px){
+  .nav__links a,.nav__account button{font-weight:500;letter-spacing:-.01em}
+}
