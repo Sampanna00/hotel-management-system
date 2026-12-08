@@ -1,4 +1,3 @@
-
 import uuid
 from decimal import Decimal
 from django.core.exceptions import ValidationError
@@ -207,7 +206,7 @@ class RestaurantTable(models.Model):
 
 # ============================================================
 # ORDER MODEL
-# ===========================================================
+# ============================================================
 
 class Order(models.Model):
     """
@@ -297,9 +296,10 @@ class Order(models.Model):
         default=FulfillmentType.DINE_IN
     )
 
+
     table = models.ForeignKey(
         RestaurantTable,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="orders"
@@ -543,9 +543,7 @@ class Order(models.Model):
             ),
         ]
 
-
     # MODEL VALIDATION
-    
 
     def clean(self):
         """
@@ -553,6 +551,17 @@ class Order(models.Model):
         """
 
         super().clean()
+
+        # FIX 2: set the initial delivery status here as well as in save().
+        # Admin and ModelForms call full_clean() BEFORE save(), so without
+        # this a new delivery order failed with
+        # "Delivery orders must have a delivery status."
+        if self._state.adding:
+            if self.fulfillment_type == self.FulfillmentType.DELIVERY:
+                if self.delivery_status == self.DeliveryStatus.NOT_REQUIRED:
+                    self.delivery_status = self.DeliveryStatus.PENDING
+            else:
+                self.delivery_status = self.DeliveryStatus.NOT_REQUIRED
 
         errors = {}
 
@@ -607,7 +616,7 @@ class Order(models.Model):
                     "A delivery zone is required."
                 )
 
-            elif  self._state.adding and not self.delivery_zone.is_active:
+            elif self._state.adding and not self.delivery_zone.is_active:
                 errors["delivery_zone"] = (
                     "The selected delivery zone is inactive."
                 )
@@ -779,14 +788,13 @@ class Order(models.Model):
                 f"Your food subtotal is Rs. {food_subtotal}."
             )
 
-
     def __str__(self):
         return self.order_number
+
 
 # ============================================================
 # ORDER ITEM MODEL
 # ============================================================
-
 
 class OrderItem(models.Model):
     """
@@ -864,17 +872,21 @@ class OrderItem(models.Model):
 
         is_new = self._state.adding
         old_order_id = None
+        old_menu_item_id = None
 
         if not is_new:
-            old_order_id = (
+            previous = (
                 type(self).objects
                 .filter(pk=self.pk)
-                .values_list("order_id", flat=True)
+                .values_list("order_id", "menu_item_id")
                 .first()
             )
+            if previous:
+                old_order_id = previous["order_id"]
+                old_menu_item_id = previous["menu_item_id"]
 
         # Capture the original food details when first created.
-        if is_new:
+        if is_new or old_menu_item_id != self.menu_item_id:
             self.item_name = self.menu_item.name
             self.unit_price = self.menu_item.price
 
@@ -910,9 +922,7 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.item_name} x {self.quantity}"
-
-
-
+    
 # ============================================================
 # DELIVERY ZONE MODEL
 # ============================================================
@@ -996,4 +1006,3 @@ class DeliveryZone(models.Model):
 
     def __str__(self):
         return self.name
-

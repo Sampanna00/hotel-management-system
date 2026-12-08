@@ -105,41 +105,37 @@
     <p class="mono label rv">The kitchen</p>
     <h2 class="rv">What people<br><em>order twice.</em></h2>
 
-    {# Replace with a {% for dish in popular_dishes %} loop when you wire your model #}
-    <ol class="dishes">
-      <li class="rv">
-        <span class="dishes__n mono">01</span>
-        <div>
-          <h3>Dal bhat set</h3>
-          <p>Lentils, rice, seasonal greens, pickle and a spoon of ghee.</p>
-        </div>
-        <span class="dishes__p mono">Rs. 650</span>
-      </li>
-      <li class="rv">
-        <span class="dishes__n mono">02</span>
-        <div>
-          <h3>Steamed momo</h3>
-          <p>Hand-folded, served with a sharp tomato achar.</p>
-        </div>
-        <span class="dishes__p mono">Rs. 420</span>
-      </li>
-      <li class="rv">
-        <span class="dishes__n mono">03</span>
-        <div>
-          <h3>Sekuwa, timur salt</h3>
-          <p>Grilled over charcoal, finished with Sichuan pepper salt.</p>
-        </div>
-        <span class="dishes__p mono">Rs. 780</span>
-      </li>
-      <li class="rv">
-        <span class="dishes__n mono">04</span>
-        <div>
-          <h3>Rice pudding</h3>
-          <p>Slow-cooked with cardamom. Served warm, always.</p>
-        </div>
-        <span class="dishes__p mono">Rs. 320</span>
-      </li>
-    </ol>
+
+<ol class="dishes">
+  {% for item in menu_items %}
+  <li class="rv">
+    <span class="dishes__n mono">
+      {{ forloop.counter|stringformat:"02d" }}
+    </span>
+
+    <div>
+      <h3>{{ item.name }}</h3>
+      <p>
+        {{ item.description|default:"Prepared fresh in the ABC Hotel kitchen." }}
+      </p>
+    </div>
+
+    <span class="dishes__p mono">
+      Rs. {{ item.price|floatformat:"0" }}
+    </span>
+  </li>
+
+  {% empty %}
+  <li class="rv">
+    <span class="dishes__n mono">—</span>
+    <div>
+      <h3>Menu coming soon</h3>
+      <p>Our kitchen is preparing something for you.</p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+
 
     <a class="btn btn--brass rv" href="/menu/">Browse the full menu <span aria-hidden="true">→</span></a>
   </div>

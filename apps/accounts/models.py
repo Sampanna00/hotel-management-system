@@ -1,10 +1,27 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from django.db.models import Q
 
 
 class CustomUserManager(UserManager):
 
+    def create_user(self, username, email=None, password=None, **extra_fields):
+        # Email is unique and required. An empty value would be stored
+        # as "" and the second such user would break uniqueness.
+        if not email:
+            raise ValueError("An email address is required.")
+
+        return super().create_user(
+            username=username,
+            email=email,
+            password=password,
+            **extra_fields
+        )
+
     def create_superuser(self, username, email=None, password=None, **extra_fields):
+
+        if not email:
+            raise ValueError("An email address is required.")
 
         # Every superuser must have the Administrator role.
         extra_fields["role"] = "ADMIN"
@@ -42,6 +59,49 @@ class CustomUser(AbstractUser):
     )
 
     objects = CustomUserManager()
+
+    class Meta:
+        verbose_name = "user"
+        verbose_name_plural = "users"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    role__in=[
+                        "ADMIN",
+                        "HOTEL_STAFF",
+                        "RESTAURANT_STAFF",
+                        "CUSTOMER",
+                    ]
+                ),
+                name="user_role_valid"
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        # Case-insensitive email uniqueness: store it lowercase.
+        if self.email:
+            self.email = self.email.strip().lower()
+
+        # A superuser is always an Administrator, even when created
+        # by ticking the box in the admin instead of createsuperuser.
+        if self.is_superuser:
+            self.role = self.Role.ADMIN
+
+        super().save(*args, **kwargs)
+
+    # Convenience helpers for views and templates.
+    @property
+    def is_customer(self):
+        return self.role == self.Role.CUSTOMER
+
+    @property
+    def is_hotel_staff(self):
+        return self.role == self.Role.HOTEL_STAFF
+
+    @property
+    def is_restaurant_staff(self):
+        return self.role == self.Role.RESTAURANT_STAFF
 
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"
