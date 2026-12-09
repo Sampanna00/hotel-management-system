@@ -862,7 +862,12 @@ class OrderItem(models.Model):
     def line_total(self):
         """
         Calculate the subtotal for this order item.
+        Returns 0.00 for blank or unsaved rows (the admin renders an
+        empty row as the "add another" template).
         """
+        if self.quantity is None or self.unit_price is None:
+            return Decimal("0.00")
+
         return self.quantity * self.unit_price
 
     def save(self, *args, **kwargs):
@@ -878,7 +883,7 @@ class OrderItem(models.Model):
             previous = (
                 type(self).objects
                 .filter(pk=self.pk)
-                .values_list("order_id", "menu_item_id")
+                .values("order_id", "menu_item_id")   # ← must be .values, not .values_list
                 .first()
             )
             if previous:
