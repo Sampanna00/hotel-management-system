@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Rooms · ABC Hotel{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label">Stay with us</p>
+  <h1>Find a <em>room.</em></h1>
+</section>
+
+<form class="finder" method="get" action="{% url 'hotel:room_list' %}">
+  <div class="finder__f">
+    <label class="mono" for="f-in">Check in</label>
+    <input id="f-in" type="date" name="check_in" value="{{ form_in }}" data-checkin>
+  </div>
+  <div class="finder__f">
+    <label class="mono" for="f-out">Check out</label>
+    <input id="f-out" type="date" name="check_out" value="{{ form_out }}" data-checkout>
+  </div>
+  <div class="finder__f">
+    <label class="mono" for="f-g">Guests</label>
+    <input id="f-g" type="number" name="guests" min="1" max="20" value="{{ guests|default:'' }}" placeholder="Any">
+  </div>
+  <div class="finder__f">
+    <label class="mono" for="f-t">Room type</label>
+    <select id="f-t" name="room_type">
+      <option value="">All types</option>
+      {% for t in room_types %}
+      <option value="{{ t.pk }}" {% if t.pk == selected_type %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="finder__go" type="submit">Search</button>
+</form>
+
+{% if error %}
+<p class="notice mono" role="alert">{{ error }}</p>
+{% endif %}
+
+<section class="results">
+  <p class="results__note mono">
+    {{ rooms|length }} room{{ rooms|length|pluralize }}
+    {% if dates_ok %}free for {{ nights }} night{{ nights|pluralize }}, {{ check_in|date:"j M" }} to {{ check_out|date:"j M" }}{% endif %}
+    {% if guests %}· for {{ guests }} guest{{ guests|pluralize }}{% endif %}
+  </p>
+
+  <ul class="rooms__grid">
+    {% for room in rooms %}
+    <li class="room">
+      <a class="room__media" href="{% url 'hotel:room_detail' room.pk %}{% if query %}?{{ query }}{% endif %}"
+         aria-label="View {{ room.room_type.name }}, room {{ room.room_number }}">
+        {% if room.image %}
+        <img src="{{ room.image.url }}" alt="{{ room.room_type.name }}, room {{ room.room_number }}" loading="lazy">
+        {% else %}
+        <span class="room__ph" aria-hidden="true">{{ room.room_number }}</span>
+        {% endif %}
+        <span class="room__no mono">No. {{ room.room_number }}</span>
+      </a>
+
+      <div class="room__body">
+        <h2 class="room__name">{{ room.room_type.name }}</h2>
+        <p class="room__meta mono">
+          <span>Sleeps {{ room.room_type.max_occupancy }}</span>
+          <span>Rs. {{ room.price_per_night|floatformat:"0" }} / night</span>
+        </p>
+        <p class="room__desc">
+          {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at ABC Hotel.{% endif %}
+        </p>
+        <a class="link room__link" href="{% url 'hotel:room_detail' room.pk %}{% if query %}?{{ query }}{% endif %}">View room →</a>
+      </div>
+    </li>
+    {% empty %}
+    <li class="rooms__empty">
+      No rooms match. Try different dates, fewer guests, or <a class="link" href="{% url 'hotel:room_list' %}">clear the search</a>.
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% endblock %}

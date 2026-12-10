@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ room.room_type.name }}, room {{ room.room_number }} · ABC Hotel{% endblock %}
+
+{% block content %}
+
+<section class="detail">
+
+  <div class="detail__main">
+    <p class="mono label"><a class="link" href="{% url 'hotel:room_list' %}{% if query %}?{{ query }}{% endif %}">← All rooms</a></p>
+
+    <figure class="detail__photo">
+      {% if room.image %}
+      <img src="{{ room.image.url }}" alt="{{ room.room_type.name }}, room {{ room.room_number }}">
+      {% else %}
+      <span class="room__ph" aria-hidden="true">{{ room.room_number }}</span>
+      {% endif %}
+    </figure>
+
+    <h1 class="detail__title">{{ room.room_type.name }}</h1>
+
+    <p class="detail__meta mono">
+      <span>Room {{ room.room_number }}</span>
+      {% if room.floor %}<span>{{ room.floor }} floor</span>{% endif %}
+      <span>Sleeps {{ room.room_type.max_occupancy }}</span>
+    </p>
+
+    <p class="detail__desc">
+      {{ room.description|default:room.room_type.description|default:"A comfortable room at ABC Hotel." }}
+    </p>
+
+    {% if room.room_type.amenity_list %}
+    <p class="mono label" style="margin-top:2rem">What's in the room</p>
+    <ul class="amenities mono">
+      {% for a in room.room_type.amenity_list %}<li>{{ a }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  <aside class="panel" aria-label="Booking">
+    <p class="mono label">From</p>
+    <p class="panel__price">Rs. {{ room.price_per_night|floatformat:"0g" }}<small class="mono"> / night</small></p>
+
+    <form class="panel__form" method="get" action="{% url 'hotel:room_detail' room.pk %}" data-price="{{ room.price_per_night|floatformat:'0u' }}">
+      <div class="finder__f">
+        <label class="mono" for="p-in">Check in</label>
+        <input id="p-in" type="date" name="check_in" value="{{ form_in }}" data-checkin required>
+      </div>
+      <div class="finder__f">
+        <label class="mono" for="p-out">Check out</label>
+        <input id="p-out" type="date" name="check_out" value="{{ form_out }}" data-checkout required>
+      </div>
+      <div class="finder__f">
+        <label class="mono" for="p-g">Guests</label>
+        <input id="p-g" type="number" name="guests" min="1" value="{{ guests|default:2 }}">
+      </div>
+      <button class="panel__check mono" type="submit">Check these dates</button>
+    </form>
+
+    <p class="panel__live mono" data-live hidden></p>
+
+    {% if error %}
+    <p class="panel__msg panel__msg--bad" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% if too_many_guests %}
+    <p class="panel__msg panel__msg--bad" role="alert">This room sleeps {{ room.room_type.max_occupancy }} at most.</p>
+{% elif available is True %}
+<div class="panel__result">
+  <p class="panel__msg panel__msg--ok">Free for your dates.</p>
+  <a class="btn btn--rust panel__reserve" href="/reservations/book/{{ room.pk }}/?{{ query }}">Reserve this room <span aria-hidden="true">→</span></a>
+  <p class="panel__fine mono">You pay at the hotel. Staff confirm your booking.</p>
+</div>
+
+    {% elif available is False %}
+    <p class="panel__msg panel__msg--bad" role="alert">Sorry, that room is taken on those dates.</p>
+    <a class="link" href="{% url 'hotel:room_list' %}?{{ query }}">See rooms free on those dates</a>
+    {% endif %}
+  </aside>
+
+</section>
+
+{% if more_rooms %}
+<section class="rooms">
+  <header class="rooms__head">
+    <h2>More <em>rooms.</em></h2>
+  </header>
+  <ul class="rooms__grid">
+    {% for r in more_rooms %}
+    <li class="room">
+      <a class="room__media" href="{% url 'hotel:room_detail' r.pk %}{% if query %}?{{ query }}{% endif %}" aria-label="View {{ r.room_type.name }}">
+        {% if r.image %}<img src="{{ r.image.url }}" alt="{{ r.room_type.name }}, room {{ r.room_number }}" loading="lazy">{% else %}<span class="room__ph" aria-hidden="true">{{ r.room_number }}</span>{% endif %}
+        <span class="room__no mono">No. {{ r.room_number }}</span>
+      </a>
+      <div class="room__body">
+        <h3 class="room__name">{{ r.room_type.name }}</h3>
+        <p class="room__meta mono">
+          <span>Sleeps {{ r.room_type.max_occupancy }}</span>
+          <span>Rs. {{ r.price_per_night|floatformat:"0g" }} / night</span>
+        </p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% endblock %}
