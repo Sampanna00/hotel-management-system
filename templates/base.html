@@ -9,7 +9,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1, 400;1,500;1,600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 
   <script>document.documentElement.classList.add('js')</script>
   <!--link rel="stylesheet" href="{% static 'css/glass.css' %}"!-->
@@ -31,7 +31,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  {% include "includes/footer.html" %}
+  {% block footer %}{% include "includes/footer_compact.html" %}{% endblock %}
 
   {# Libraries (classic scripts) #}
   <!--script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>

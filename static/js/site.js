@@ -76,20 +76,24 @@ $$('img').forEach(img => {
   if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) mark();
 });
 
-/* ── liquid-glass.js: only runs if you added the library files ── */
-addEventListener('load', () => {
-  if (typeof window.Button !== 'function') return;
-  $$('[data-glass]').forEach(a => {
-    try {
-      const glass = new window.Button({
-        text: a.textContent.trim(),
-        size: 18,
-        type: 'pill',
-        onClick: () => { location.href = a.getAttribute('href'); },
-      });
-      a.replaceWith(glass.element);
-    } catch (err) {
-      console.warn('liquid-glass failed, keeping CSS fallback', err);
-    }
-  });
-});
+/* ── Room panel: live estimate before the dates are submitted ── */
+const panelForm = $('.panel__form[data-price]');
+if (panelForm) {
+  const price = Number(panelForm.dataset.price);
+  const inEl = $('[data-checkin]', panelForm);
+  const outEl = $('[data-checkout]', panelForm);
+  const live = $('[data-live]');
+
+  const update = () => {
+    if (!inEl.value || !outEl.value) { live.hidden = true; return; }
+    const nights = Math.round((new Date(outEl.value) - new Date(inEl.value)) / 86400000);
+    if (nights < 1) { live.hidden = true; return; }
+    const total = (nights * price).toLocaleString('en-US');
+    live.textContent = `${nights} night${nights > 1 ? 's' : ''} · about Rs. ${total}`;
+    live.hidden = false;
+  };
+
+  inEl.addEventListener('change', update);
+  outEl.addEventListener('change', update);
+  update();
+}

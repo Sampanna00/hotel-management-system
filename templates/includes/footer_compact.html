@@ -1,0 +1,26 @@
+<footer class="foot foot--compact">
+  <div class="foot__row">
+    <a class="foot__brand" href="/" aria-label="ABC Hotel, home">ABC<i>.</i></a>
+
+    <nav class="foot__links mono" aria-label="Footer">
+      <a href="{% url 'hotel:room_list' %}">Rooms</a>
+      <a href="/menu/">Menu</a>
+      <a href="/#table">Book a table</a>
+      <a href="/accounts/login/">Guest login</a>
+    </nav>
+
+    <p class="foot__contact mono">
+      <a href="tel:+000000000000">+00 000 000 000</a><br>
+      <a href="mailto:stay@abchotel.example">stay@abchotel.example</a>
+    </p>
+  </div>
+
+  <div class="foot__bar mono">
+    <span>© {% now "Y" %} ABC Hotel · Reception open 24h</span>
+    <nav aria-label="Legal">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </nav>
+    <a href="#main">Back to top ↑</a>
+  </div>
+</footer>

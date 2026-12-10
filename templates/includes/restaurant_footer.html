@@ -1,0 +1,22 @@
+<footer class="foot foot--food">
+  <div class="foot__food">
+    <p class="foot__line">Kitchen open<br><em>until 22:30.</em></p>
+
+    <ul class="foot__hours">
+      <li><span>Breakfast</span><i></i><b>07:00 – 10:30</b></li>
+      <li><span>Lunch</span><i></i><b>12:00 – 14:30</b></li>
+      <li><span>Dinner</span><i></i><b>18:30 – 22:30</b></li>
+    </ul>
+
+    <div class="foot__actions">
+      <a class="btn btn--brass" href="/#table">Book a table <span aria-hidden="true">→</span></a>
+      <a class="link" href="tel:+000000000000">Call the kitchen</a>
+    </div>
+  </div>
+
+  <div class="foot__bar mono">
+    <span>© {% now "Y" %} ABC Hotel</span>
+    <a href="{% url 'hotel:room_list' %}">Stay with us →</a>
+    <a href="#main">Back to top ↑</a>
+  </div>
+</footer>

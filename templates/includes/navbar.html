@@ -2,7 +2,7 @@
   <a class="nav__logo" href="/" aria-label="ABC Hotel, home">ABC<i>.</i></a>
 
   <nav class="nav__links mono" id="nav-links" aria-label="Primary">
-    <a href="/#rooms">Rooms</a>
+    <a href="{% url 'hotel:room_list' %}">Rooms</a>
     <a href="/#dining">Dining</a>
     <a href="/#table">Book a table</a>
     <a href="/#notes">Guest notes</a>
@@ -27,7 +27,5 @@
   </button>
 </header>
 
-{# Floating liquid-glass action. site.js upgrades it; CSS fallback otherwise. #}
-<div class="dock">
-  <a data-glass href="/reservations/">Reserve a room</a>
+
 </div>

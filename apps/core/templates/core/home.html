@@ -59,7 +59,7 @@
   <ul class="rooms__grid">
     {% for room in rooms %}
     <li class="room rv">
-      <a class="room__media" href="/rooms/" aria-label="View {{ room.room_type.name }}, room {{ room.room_number }}">
+      <a class="room__media" href="{% url 'hotel:room_detail' room.pk %}" aria-label="View {{ room.room_type.name }}, room {{ room.room_number }}">
         {% if room.image %}
         <img src="{{ room.image.url }}" alt="{{ room.room_type.name }}, room {{ room.room_number }}" loading="lazy">
         {% endif %}
@@ -75,7 +75,7 @@
         <p class="room__desc">
           {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at ABC Hotel.{% endif %}
         </p>
-        <a class="link room__link" href="/reservations/">Reserve this room →</a>
+        <a class="link room__link" href="{% url 'hotel:room_detail' room.pk %}">Reserve this room →</a>
       </div>
     </li>
     {% empty %}
@@ -84,8 +84,8 @@
   </ul>
 
   <div class="rooms__cta rv">
-    <a class="btn btn--rust" href="/reservations/">Reserve a room <span aria-hidden="true">→</span></a>
-    <a class="link" href="/rooms/">See every room</a>
+    <a class="btn btn--rust" href="{% url 'hotel:room_list' %}">Reserve a room <span aria-hidden="true">→</span></a>
+    <a class="link" href="{% url 'hotel:room_list' %}">See every room</a>
   </div>
 </section>
 
@@ -215,3 +215,5 @@
 </section>
 
 {% endblock %}
+
+{% block footer %}{% include "includes/footer_home.html" %}{% endblock %}
