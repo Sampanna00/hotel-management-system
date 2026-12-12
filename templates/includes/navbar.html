@@ -7,20 +7,20 @@
     <a href="/#table">Book a table</a>
     <a href="/#notes">Guest notes</a>
 
-    <span class="nav__account">
-      {% if user.is_authenticated %}
-        <a href="/accounts/bookings/">{{ user.first_name|default:user.username }}</a>
-        <form method="post" action="/accounts/logout/">
-          {% csrf_token %}
-          <button type="submit" class="mono">Log out</button>
-        </form>
-      {% else %}
-        <a href="/accounts/login/">Log in</a>
-      {% endif %}
-    </span>
+<span class="nav__account">
+  {% if user.is_authenticated %}
+    <a href="{% url 'accounts:bookings' %}">{{ user.first_name|default:user.username }}</a>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="mono">Log out</button>
+    </form>
+  {% else %}
+    <a href="{% url 'accounts:login' %}">Log in</a>
+  {% endif %}
+</span>
   </nav>
 
-  <a class="nav__cta mono" href="/reservations/">Book now</a>
+  <a class="nav__cta mono" href="{% url 'hotel:room_list' %}">Book now</a>
 
   <button class="nav__burger" id="burger" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
     <span></span><span></span>

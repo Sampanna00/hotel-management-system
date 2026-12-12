@@ -83,7 +83,6 @@ body:not(.page-home) main{padding-top:var(--nav-h)}
   .menu-open{overflow:hidden}
 }
 
-
 /* ═══ 1. HERO ═══ */
 .hero{position:relative;min-height:100svh;color:var(--paper);overflow:hidden;
   background-color:var(--ink);background-size:cover;background-position:center;
@@ -143,11 +142,12 @@ body:not(.page-home) main{padding-top:var(--nav-h)}
 .rooms__empty{grid-column:1/-1;opacity:.6}
 .rooms__cta{margin-top:4rem;display:flex;gap:2rem;align-items:center;flex-wrap:wrap}
 @media (max-width:700px){.rooms__head{flex-direction:column;align-items:flex-start;gap:1rem}}
+
 /* ═══ 4. DINING ═══ */
 .dining{background:var(--moss);color:var(--paper);padding:7rem var(--pad);display:grid;
   grid-template-columns:repeat(12,1fr);gap:3rem 1rem}
 .dining__imgs{grid-column:1/6;margin-top:-4rem;position:relative}
-.dining__big img{width:100%;aspect-ratio:4/5;object-fit:cover;height: }
+.dining__big img{width:100%;aspect-ratio:4/5;object-fit:cover}
 .dining__big figcaption{margin-top:.6rem;opacity:.6}
 .dining__small{width:70%;margin:-4rem 0 0 auto;position:relative;transform:translateX(18%)}
 .dining__small img{aspect-ratio:3/2;object-fit:cover;border:8px solid var(--moss)}
@@ -259,7 +259,6 @@ body:not(.page-home) main{padding-top:var(--nav-h)}
 }
 @media (max-width:560px){.foot__grid{grid-template-columns:1fr}}
 
-
 /* ═══ TYPE TUNING (Cormorant + Jost) ═══ */
 h1,h2,h3{font-weight:500;letter-spacing:-.02em;line-height:.98}
 .hero__title{font-weight:500;line-height:.9}
@@ -320,12 +319,8 @@ h1,h2,h3{font-weight:500;letter-spacing:-.02em;line-height:.98}
 .panel__msg--ok{background:var(--moss);color:var(--paper)}
 .panel__msg--bad{background:var(--brass);color:var(--ink)}
 .panel__result{margin-top:.4rem}
-.panel__sum{margin-top:1.1rem;opacity:.7}
-.panel__total{font:500 2.4rem/1.1 var(--serif);margin:.2rem 0 1.2rem}
-.panel__reserve{width:100%;justify-content:space-between}
+.panel__reserve{width:100%;justify-content:space-between;margin-top:1.1rem}
 .panel__fine{margin-top:.9rem;opacity:.55;line-height:1.6}
-.panel__live{margin-top:.9rem;opacity:.75}
-.panel__reserve{margin-top:1.1rem}
 
 @media (max-width:900px){
   .detail__main,.panel{grid-column:1/-1}
@@ -355,3 +350,71 @@ h1,h2,h3{font-weight:500;letter-spacing:-.02em;line-height:.98}
 .foot--food .foot__line{font-size:clamp(2.6rem,6vw,5.5rem)}
 .foot--food .foot__actions{grid-column:auto;flex-direction:column;align-items:flex-start}
 @media (max-width:900px){.foot__food{grid-template-columns:1fr;gap:2rem}}
+
+/* ═══ MY BOOKINGS ═══ */
+.trips{border-top:1px solid var(--ink)}
+.trip{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding:1.5rem 0;border-bottom:1px solid var(--ink)}
+.trip__name{font-size:clamp(1.8rem,3vw,2.6rem);margin:.2rem 0 .5rem}
+.trip__meta{opacity:.75;line-height:1.7}
+.status{padding:.4rem .8rem;border:1px solid var(--ink);white-space:nowrap}
+.status--pending{background:var(--brass)}
+.status--confirmed,.status--checked_in{background:var(--moss);color:var(--paper);border-color:var(--moss)}
+.status--cancelled,.status--rejected{opacity:.55}
+@media (max-width:640px){.trip{flex-direction:column;align-items:flex-start}}
+
+/* ═══ AUTH PAGES (login / register) ═══ */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Button colour. For blue like the reference, use #3b82f6 and #2563eb. */
+.page-auth{--auth-accent:var(--rust);--auth-accent-hover:#8f3414;background:#f2f2f0}
+.page-auth::after{display:none}              /* no paper grain on these pages */
+body.page-auth main{padding-top:0}
+
+.authpage{min-height:100svh;padding:1.6rem var(--pad) 3rem}
+.authpage__logo{display:inline-flex;align-items:baseline;gap:.5rem;font:700 1.8rem/1 var(--serif);letter-spacing:-.02em}
+.authpage__logo i{font-style:normal;color:var(--auth-accent)}
+.authpage__logo span{font:500 .95rem var(--sans);letter-spacing:0;opacity:.7}
+
+.authbox{width:min(100%,27rem);margin:2.2rem auto 0;background:#fff;border:1px solid #e4e5e7;
+  border-radius:8px;padding:2.4rem 2.2rem 1.8rem}
+.authbox__sub{font-size:.88rem;color:#8a8d93;margin-bottom:.5rem}
+.authbox__title{font:700 2.3rem/1.05 var(--serif);letter-spacing:-.01em;margin-bottom:2rem}
+.authbox form{display:grid;gap:.9rem}
+
+.authbox__err{background:#fbeceb;color:#a32c20;border-radius:6px;padding:.7rem .9rem;font-size:.88rem}
+
+.af input{width:100%;height:2.9rem;padding:0 1rem;border:1px solid #dcdee2;border-radius:6px;background:#fff;
+  font:400 .92rem var(--sans);outline:0;transition:border-color .2s,box-shadow .2s}
+.af input::placeholder{color:#9a9da3}
+.af input:focus{border-color:var(--auth-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--auth-accent) 18%,transparent)}
+.af__err{color:#c0392b;font-size:.82rem;margin-top:.35rem}
+.af__help{color:#8a8d93;font-size:.8rem;margin-top:.4rem}
+.af__help ul{list-style:disc;padding-left:1.1rem}
+.af-row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+
+.authbox__opts{display:flex;justify-content:space-between;align-items:center;font-size:.84rem;margin:.1rem 0 .3rem}
+.authbox__check{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+.authbox__check input{accent-color:var(--auth-accent);width:1rem;height:1rem}
+
+.authbox__btn{height:2.9rem;border:0;border-radius:6px;background:var(--auth-accent);color:#fff;
+  font:500 .95rem var(--sans);cursor:pointer;transition:background .2s}
+.authbox__btn:hover{background:var(--auth-accent-hover)}
+
+.authbox__alt{margin-top:1.4rem;text-align:center;font-size:.84rem;color:#8a8d93}
+.authbox__alt a{color:var(--auth-accent);text-decoration:underline}
+
+@media (max-width:480px){
+  .authbox{padding:1.8rem 1.3rem 1.4rem}
+  .af-row{grid-template-columns:1fr}
+}
+
+/* ═══ AUTH: email check pages ═══ */
+.authbox__text{font-size:.92rem;line-height:1.6;color:#555a61;margin-bottom:1.4rem}
+.authbox__text strong{color:var(--ink)}
+.authbox__btn--ghost{width:100%;background:#fff;color:var(--ink);border:1px solid #dcdee2}
+.authbox__btn--ghost:hover{background:#f2f2f0}
+.authbox__change{display:grid;gap:.7rem;margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid #ececee}
+.authbox__change .authbox__sub{margin-bottom:0}
+.authbox .authbox__btn + form{margin-top:1rem}
