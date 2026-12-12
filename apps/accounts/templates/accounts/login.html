@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Log in · ABC Hotel{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="authpage">
+  <a class="authpage__logo" href="{% url 'core:home' %}" aria-label="ABC Hotel, home">ABC<i>.</i> <span>Hotel</span></a>
+
+  <div class="authbox">
+    <p class="authbox__sub">Please enter your details</p>
+    <h1 class="authbox__title">Welcome back</h1>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      {% if form.non_field_errors %}
+      <div class="authbox__err" role="alert">
+        {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      {% include "includes/auth_field.html" with field=form.username %}
+      {% include "includes/auth_field.html" with field=form.password %}
+
+      <div class="authbox__opts">
+        <label class="authbox__check">
+          <input type="checkbox" name="remember" value="1"> Remember for 30 days
+        </label>
+      </div>
+
+      <button class="authbox__btn" type="submit">Log in</button>
+    </form>
+
+        {% if form.unverified_email %}
+    <form class="authbox__change" method="post" action="{% url 'accounts:resend_verification' %}">
+      {% csrf_token %}
+      <input type="hidden" name="email" value="{{ form.unverified_email }}">
+      <button class="authbox__btn authbox__btn--ghost" type="submit">Resend the confirmation email</button>
+    </form>
+    {% endif %}
+
+    <p class="authbox__alt">
+      Don't have an account?
+      <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign up</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

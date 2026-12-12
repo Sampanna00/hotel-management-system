@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ user.first_name|default:user.username }},
+
+Thanks for signing up at ABC Hotel. Please confirm your email address by opening this link:
+
+{{ link }}
+
+The link expires in 3 days. If you didn't create this account, you can ignore this email.
+
+ABC Hotel
+{% endautoescape %}

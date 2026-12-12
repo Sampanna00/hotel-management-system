@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Check your email · ABC Hotel{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="authpage">
+  <a class="authpage__logo" href="{% url 'core:home' %}" aria-label="ABC Hotel, home">ABC<i>.</i> <span>Hotel</span></a>
+
+  <div class="authbox">
+    <p class="authbox__sub">One more step</p>
+    <h1 class="authbox__title">Check your email</h1>
+
+    <p class="authbox__text">
+      We sent a confirmation link to <strong>{{ email }}</strong>.
+      Open it to activate your account. It can take a minute, so check your spam folder too.
+    </p>
+
+    <form method="post" action="{% url 'accounts:resend_verification' %}">
+      {% csrf_token %}
+      <button class="authbox__btn authbox__btn--ghost" type="submit">Resend the email</button>
+    </form>
+
+    <form class="authbox__change" method="post" action="{% url 'accounts:change_email' %}">
+      {% csrf_token %}
+      <p class="authbox__sub">Wrong address?</p>
+      <div class="af">
+        <label class="sr-only" for="ce">Correct email address</label>
+        <input id="ce" type="email" name="email" placeholder="Correct email address" required>
+      </div>
+      <button class="authbox__btn authbox__btn--ghost" type="submit">Update and resend</button>
+    </form>
+
+    <p class="authbox__alt">
+      Already confirmed? <a href="{% url 'accounts:login' %}">Log in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

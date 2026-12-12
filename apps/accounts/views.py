@@ -1,3 +1,182 @@
-from django.shortcuts import render
+import time
 
-# Create your views here.
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.shortcuts import redirect, render
+from django.utils.encoding import force_str
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
+from django.views.decorators.http import require_POST
+
+from .emails import send_verification_email
+from .forms import LoginForm, RegisterForm
+from .tokens import email_verification_token
+
+RESEND_COOLDOWN_SECONDS = 60
+
+
+def _next_url(request):
+    """Return a safe ?next= address, or ''."""
+    nxt = request.POST.get("next") or request.GET.get("next", "")
+    if nxt and url_has_allowed_host_and_scheme(
+        nxt,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return nxt
+    return ""
+
+
+def _cooldown_ok(request):
+    """Allow one verification email per minute per browser session."""
+    last = request.session.get("verify_last_sent", 0)
+    return time.time() - last >= RESEND_COOLDOWN_SECONDS
+
+
+def _mark_sent(request):
+    request.session["verify_last_sent"] = time.time()
+
+
+class SignInView(LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = LoginForm
+    redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if self.request.POST.get("remember"):
+            self.request.session.set_expiry(60 * 60 * 24 * 30)  # 30 days
+        else:
+            self.request.session.set_expiry(0)  # until the browser closes
+        return response
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("core:home")
+
+    form = RegisterForm(request.POST or None)
+
+    if request.method == "POST" and form.is_valid():
+        user = form.save()  # not logged in until the email is confirmed
+
+        request.session["pending_user"] = user.pk
+        request.session["pending_email"] = user.email
+
+        if send_verification_email(request, user):
+            _mark_sent(request)
+        else:
+            messages.error(
+                request,
+                "Your account was created, but we couldn't send the email. "
+                "Please try 'Resend'.",
+            )
+        return redirect("accounts:check_email")
+
+    return render(request, "accounts/register.html", {
+        "form": form,
+        "next": _next_url(request),
+    })
+
+
+def check_email(request):
+    email = request.session.get("pending_email")
+    if not email:
+        return redirect("accounts:login")
+    return render(request, "accounts/check_email.html", {"email": email})
+
+
+def verify_email(request, uidb64, token):
+    User = get_user_model()
+    try:
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user is not None and email_verification_token.check_token(user, token):
+        user.email_verified = True
+        user.save(update_fields=["email_verified"])
+        request.session.pop("pending_user", None)
+        request.session.pop("pending_email", None)
+        messages.success(request, "Email confirmed. You can log in now.")
+        return redirect("accounts:login")
+
+    return render(request, "accounts/verify_failed.html", status=400)
+
+
+@require_POST
+def resend_verification(request):
+    User = get_user_model()
+    email = (
+        request.POST.get("email") or request.session.get("pending_email") or ""
+    ).strip().lower()
+
+    if not _cooldown_ok(request):
+        messages.info(request, "Please wait a minute before asking for another email.")
+    else:
+        user = (
+            User.objects.filter(email__iexact=email, email_verified=False).first()
+            if email else None
+        )
+        if user:
+            send_verification_email(request, user)
+        _mark_sent(request)
+        # Same message whether or not the account exists.
+        messages.success(
+            request,
+            "If that address has an unconfirmed account, we've sent a new link.",
+        )
+
+    if email:
+        request.session["pending_email"] = email
+        return redirect("accounts:check_email")
+    return redirect("accounts:login")
+
+
+@require_POST
+def change_email(request):
+    """Fix a typo in the address, for the browser session that just signed up."""
+    User = get_user_model()
+    pk = request.session.get("pending_user")
+    user = User.objects.filter(pk=pk, email_verified=False).first() if pk else None
+    if not user:
+        return redirect("accounts:register")
+
+    if not _cooldown_ok(request):
+        messages.info(request, "Please wait a minute before changing the address.")
+        return redirect("accounts:check_email")
+
+    new_email = request.POST.get("email", "").strip().lower()
+    try:
+        validate_email(new_email)
+    except ValidationError:
+        messages.error(request, "That doesn't look like a valid email address.")
+        return redirect("accounts:check_email")
+
+    if User.objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+        messages.error(request, "An account with that email already exists.")
+        return redirect("accounts:check_email")
+
+    user.email = new_email
+    user.save(update_fields=["email"])
+    request.session["pending_email"] = new_email
+
+    if send_verification_email(request, user):
+        _mark_sent(request)
+        messages.success(request, "Updated. We've sent the link to the new address.")
+    else:
+        messages.error(request, "We couldn't send the email. Please try 'Resend'.")
+    return redirect("accounts:check_email")
+
+
+@login_required
+def bookings(request):
+    reservations = (
+        request.user.reservations
+        .select_related("room", "room__room_type")
+        .order_by("-check_in")
+    )
+    return render(request, "accounts/bookings.html", {"reservations": reservations})

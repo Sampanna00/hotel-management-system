@@ -58,6 +58,11 @@ class CustomUser(AbstractUser):
         default=Role.CUSTOMER
     )
 
+    email_verified = models.BooleanField(
+        default=False,
+        help_text="True once the user has clicked the link we emailed them."
+    )
+
     objects = CustomUserManager()
 
     class Meta:
@@ -87,6 +92,9 @@ class CustomUser(AbstractUser):
         # by ticking the box in the admin instead of createsuperuser.
         if self.is_superuser:
             self.role = self.Role.ADMIN
+
+        if self.is_superuser or self.is_staff or self.role != self.Role.CUSTOMER:
+            self.email_verified = True
 
         super().save(*args, **kwargs)
 
