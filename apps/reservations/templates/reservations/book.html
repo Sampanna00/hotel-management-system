@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Book {{ room.room_type.name }} · ABC Hotel{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label"><a class="link" href="{% url 'hotel:room_detail' room.pk %}">← Back to the room</a></p>
+  <h1>Confirm your <em>stay.</em></h1>
+</section>
+
+<section class="book" data-booking data-price="{{ room.price_per_night|floatformat:'2u' }}">
+
+  <form class="book__form" method="post" novalidate>
+    {% csrf_token %}
+
+    <p class="book__who mono">Booking as {{ user.get_full_name|default:user.username }} · {{ user.email }}</p>
+
+    {% if form.non_field_errors %}
+    <div class="book__err" role="alert">
+      {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="book__grid">
+      <div class="f">
+        <label class="mono" for="{{ form.check_in.id_for_label }}">Check in</label>
+        {{ form.check_in }}
+        {% for e in form.check_in.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div class="f">
+        <label class="mono" for="{{ form.check_out.id_for_label }}">Check out</label>
+        {{ form.check_out }}
+        {% for e in form.check_out.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div class="f">
+        <label class="mono" for="{{ form.guests.id_for_label }}">Guests</label>
+        {{ form.guests }}
+        {% for e in form.guests.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div class="f f--full">
+        <label class="mono" for="{{ form.special_requests.id_for_label }}">Anything we should know</label>
+        {{ form.special_requests }}
+        {% for e in form.special_requests.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <button class="slip__go" type="submit">Request this room <span aria-hidden="true">→</span></button>
+    <p class="book__fine mono">You pay at the hotel. Staff will confirm your booking.</p>
+  </form>
+
+  <aside class="sumcard" aria-label="Your stay">
+    <figure class="sumcard__photo">
+      {% if room.image %}
+      <img src="{{ room.image.url }}" alt="{{ room.room_type.name }}, room {{ room.room_number }}">
+      {% else %}
+      <span class="room__ph" aria-hidden="true">{{ room.room_number }}</span>
+      {% endif %}
+    </figure>
+
+    <h2 class="sumcard__name">{{ room.room_type.name }}</h2>
+    <p class="mono sumcard__meta">Room {{ room.room_number }} · Sleeps {{ room.room_type.max_occupancy }}</p>
+
+    <dl class="sumcard__rows">
+      <div><dt class="mono">Per night</dt><dd>Rs. {{ room.price_per_night|floatformat:"0g" }}</dd></div>
+      <div><dt class="mono">Nights</dt><dd data-nights>—</dd></div>
+      <div class="sumcard__total"><dt class="mono">Total</dt><dd data-total>—</dd></div>
+    </dl>
+  </aside>
+
+</section>
+
+{% endblock %}
