@@ -19,9 +19,21 @@
         <p class="trip__meta mono">
           Room {{ r.room.room_number }} · {{ r.check_in|date:"j M Y" }} to {{ r.check_out|date:"j M Y" }}
           · {{ r.number_of_nights }} night{{ r.number_of_nights|pluralize }} · {{ r.guests }} guest{{ r.guests|pluralize }}
+          · Rs. {{ r.total_amount|floatformat:"0g" }}
         </p>
+        <p><a class="link" href="{% url 'reservations:confirmation' r.booking_number %}">View details</a></p>
       </div>
-      <span class="status status--{{ r.status|lower }} mono">{{ r.get_status_display }}</span>
+
+      <div class="trip__side">
+        <span class="status status--{{ r.status|lower }} mono">{{ r.get_status_display }}</span>
+        {% if r.can_cancel %}
+        <form method="post" action="{% url 'reservations:cancel' r.booking_number %}"
+              onsubmit="return confirm('Cancel this booking?')">
+          {% csrf_token %}
+          <button class="trip__cancel mono" type="submit">Cancel booking</button>
+        </form>
+        {% endif %}
+      </div>
     </li>
     {% endfor %}
   </ul>

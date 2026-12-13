@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Booking received · ABC Hotel{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label">Thank you, {{ user.first_name|default:user.username }}</p>
+  <h1>Booking <em>received.</em></h1>
+</section>
+
+<section class="done">
+
+  <div class="done__card">
+    <p class="done__status">
+      <span class="status status--{{ reservation.status|lower }} mono">{{ reservation.get_status_display }}</span>
+    </p>
+
+    {% if reservation.status == "PENDING" %}
+    <p class="done__note">We've received your request. The hotel will confirm it shortly. You pay at the hotel.</p>
+    {% elif reservation.status == "CONFIRMED" %}
+    <p class="done__note">Your booking is confirmed. We look forward to seeing you.</p>
+    {% elif reservation.status == "CANCELLED" %}
+    <p class="done__note">This booking was cancelled.</p>
+    {% endif %}
+
+    <dl class="sheet">
+      <div><dt class="mono">Booking number</dt><dd class="done__ref">{{ reservation.booking_number }}</dd></div>
+      <div><dt class="mono">Room</dt><dd>{{ reservation.room.room_type.name }}, room {{ reservation.room.room_number }}</dd></div>
+      <div><dt class="mono">Check in</dt><dd>{{ reservation.check_in|date:"l, j F Y" }}</dd></div>
+      <div><dt class="mono">Check out</dt><dd>{{ reservation.check_out|date:"l, j F Y" }}</dd></div>
+      <div><dt class="mono">Nights</dt><dd>{{ reservation.number_of_nights }}</dd></div>
+      <div><dt class="mono">Guests</dt><dd>{{ reservation.guests }}</dd></div>
+      {% if reservation.special_requests %}
+      <div><dt class="mono">Requests</dt><dd>{{ reservation.special_requests }}</dd></div>
+      {% endif %}
+      <div class="sheet__total"><dt class="mono">Total to pay at the hotel</dt><dd>Rs. {{ reservation.total_amount|floatformat:"0g" }}</dd></div>
+    </dl>
+
+    <div class="done__actions">
+      <a class="btn btn--rust" href="{% url 'accounts:bookings' %}">My bookings <span aria-hidden="true">→</span></a>
+      <a class="link" href="{% url 'core:home' %}">Back to home</a>
+    </div>
+
+    {% if can_cancel %}
+    <form class="done__cancel" method="post" action="{% url 'reservations:cancel' reservation.booking_number %}"
+          onsubmit="return confirm('Cancel this booking?')">
+      {% csrf_token %}
+      <button class="mono" type="submit">Cancel this booking</button>
+    </form>
+    {% endif %}
+  </div>
+
+</section>
+
+{% endblock %}

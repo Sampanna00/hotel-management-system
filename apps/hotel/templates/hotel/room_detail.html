@@ -68,7 +68,7 @@
 {% elif available is True %}
 <div class="panel__result">
   <p class="panel__msg panel__msg--ok">Free for your dates.</p>
-  <a class="btn btn--rust panel__reserve" href="/reservations/book/{{ room.pk }}/?{{ query }}">Reserve this room <span aria-hidden="true">→</span></a>
+  <a class="btn btn--rust panel__reserve" href="{% url 'reservations:book' room.pk %}?{{ query }}">Reserve this room <span aria-hidden="true">→</span></a>
   <p class="panel__fine mono">You pay at the hotel. Staff confirm your booking.</p>
 </div>
 

@@ -1,5 +1,5 @@
 import time
-
+from apps.reservations.rules import can_cancel
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -192,9 +192,11 @@ def change_email(request):
 
 @login_required
 def bookings(request):
-    reservations = (
+    reservations = list(
         request.user.reservations
         .select_related("room", "room__room_type")
         .order_by("-check_in")
     )
+    for r in reservations:
+        r.can_cancel = can_cancel(r)
     return render(request, "accounts/bookings.html", {"reservations": reservations})

@@ -97,3 +97,37 @@ if (panelForm) {
   outEl.addEventListener('change', update);
   update();
 }
+
+/* ── Booking page: live nights and total ── */
+const booking = $('[data-booking]');
+if (booking) {
+  const price = Number(booking.dataset.price);
+  const inEl = $('[data-checkin]', booking);
+  const outEl = $('[data-checkout]', booking);
+  const nightsEl = $('[data-nights]', booking);
+  const totalEl = $('[data-total]', booking);
+
+  const update = () => {
+    const nights = Math.round((new Date(outEl.value) - new Date(inEl.value)) / 86400000);
+    if (inEl.value && outEl.value && nights > 0) {
+      nightsEl.textContent = nights;
+      totalEl.textContent = 'Rs. ' + Math.round(nights * price).toLocaleString('en-US');
+    } else {
+      nightsEl.textContent = '—';
+      totalEl.textContent = '—';
+    }
+  };
+  inEl.addEventListener('change', update);
+  outEl.addEventListener('change', update);
+  update();
+}
+
+/* ── Flash messages fade out after a few seconds ── */
+const flash = $('.flash');
+if (flash) {
+  setTimeout(() => {
+    flash.style.transition = 'opacity .5s';
+    flash.style.opacity = '0';
+    setTimeout(() => flash.remove(), 600);
+  }, 6000);
+}
