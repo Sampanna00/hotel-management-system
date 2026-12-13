@@ -101,7 +101,8 @@ class CustomUserModelTests(TestCase):
                 )
 
     def test_invalid_role_is_rejected_by_model_validation(self):
-        user = self.create_user(role="INVALID_ROLE")
+        user = self.create_user()
+        user.role = "INVALID_ROLE"
 
         with self.assertRaises(ValidationError) as error:
             user.full_clean()

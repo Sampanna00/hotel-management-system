@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.encoding import force_str
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
@@ -82,11 +83,30 @@ def register(request):
     })
 
 
+def _pending_user_verified(request):
+    pk = request.session.get("pending_user")
+    email = request.session.get("pending_email")
+    if not pk or not email:
+        return False
+    return get_user_model().objects.filter(
+        pk=pk, email__iexact=email, email_verified=True
+    ).exists()
+
+
 def check_email(request):
     email = request.session.get("pending_email")
     if not email:
         return redirect("accounts:login")
+    if _pending_user_verified(request):
+        request.session.pop("pending_user", None)
+        request.session.pop("pending_email", None)
+        messages.success(request, "Email confirmed. You can log in now.")
+        return redirect("accounts:login")
     return render(request, "accounts/check_email.html", {"email": email})
+
+
+def verification_status(request):
+    return JsonResponse({"verified": _pending_user_verified(request)})
 
 
 def verify_email(request, uidb64, token):
@@ -99,8 +119,6 @@ def verify_email(request, uidb64, token):
     if user is not None and email_verification_token.check_token(user, token):
         user.email_verified = True
         user.save(update_fields=["email_verified"])
-        request.session.pop("pending_user", None)
-        request.session.pop("pending_email", None)
         messages.success(request, "Email confirmed. You can log in now.")
         return redirect("accounts:login")
 

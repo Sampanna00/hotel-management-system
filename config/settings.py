@@ -22,12 +22,12 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-4(6-((h6lm1!m81i$t4p2_u(=(+_92i1bo((e831f$7a-j86fv'
-
+SECRET_KEY = os.environ["SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = []
+DEBUG = os.environ.get("DEBUG") == "True"
+
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 
 # Application definition
@@ -160,15 +160,26 @@ LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # ── Email ──
-# Without credentials, emails are printed in the terminal running runserver.
-if os.environ.get("EMAIL_HOST_USER"):
+# With EMAIL_HOST_USER set in .env, real email is sent.
+# Without it, emails are printed in the runserver terminal.
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+
+if EMAIL_HOST_USER:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
-    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 587))
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = os.environ["EMAIL_HOST_USER"]
+    EMAIL_HOST = os.environ.get("EMAIL_HOST") or "smtp.gmail.com"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or 587)
     EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-    DEFAULT_FROM_EMAIL = f"ABC Hotel <{EMAIL_HOST_USER}>"
+    # Port 465 uses SSL from the start; 587 upgrades with STARTTLS.
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+    EMAIL_USE_TLS = not EMAIL_USE_SSL
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-    DEFAULT_FROM_EMAIL = "ABC Hotel <noreply@abchotel.example>"
+
+# Don't let a slow mail server hang the sign-up page.
+EMAIL_TIMEOUT = 10
+
+# Transactional services need a verified sender here. Gmail can leave it unset.
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or (
+    f"ABC Hotel <{EMAIL_HOST_USER or 'noreply@abchotel.example'}>"
+)
+

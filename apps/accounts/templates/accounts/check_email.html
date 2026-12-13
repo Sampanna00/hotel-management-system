@@ -38,4 +38,14 @@
     </p>
   </div>
 </div>
+<script>
+  const timer = setInterval(async () => {
+    const res = await fetch("{% url 'accounts:verification_status' %}");
+    const data = await res.json();
+    if (data.verified) {
+      clearInterval(timer);
+      location.reload();
+    }
+  }, 3000);
+</script>
 {% endblock %}
