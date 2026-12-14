@@ -1,6 +1,6 @@
 import time
 from apps.reservations.rules import can_cancel
-from apps.restaurant.rules import can_cancel_table
+from apps.restaurant.rules import can_cancel_order, can_cancel_table
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -242,7 +242,17 @@ def bookings(request):
     for t in tables:
         t.can_cancel = can_cancel_table(t)
 
+    orders = list(
+        request.user.restaurant_orders
+        .prefetch_related("items")
+        .order_by("-created_at")[:20]
+    )
+    for o in orders:
+        o.can_cancel = can_cancel_order(o)
+        o.dish_count = sum(i.quantity for i in o.items.all())
+
     return render(request, "accounts/bookings.html", {
         "reservations": reservations,
         "tables": tables,
+        "orders": orders,
     })

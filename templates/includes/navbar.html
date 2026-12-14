@@ -6,6 +6,9 @@
     <a href="{% url 'hotel:room_list' %}"{% if ns == "hotel" or ns == "reservations" %} aria-current="page"{% endif %}>Rooms</a>
     <a href="{% url 'restaurant:menu' %}"{% if url_name == "menu" %} aria-current="page"{% endif %}>Menu</a>
     <a href="{% url 'restaurant:book_table' %}"{% if url_name == "book_table" or url_name == "table_confirmation" %} aria-current="page"{% endif %}>Book a table</a>
+    {% if cart_count %}
+    <a href="{% url 'restaurant:cart' %}"{% if url_name == "cart" or url_name == "checkout" %} aria-current="page"{% endif %}>Your order ({{ cart_count }})</a>
+    {% endif %}
 
 <span class="nav__account">
   {% if user.is_authenticated %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Your order · ABC Hotel{% endblock %}
+{% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label"><a class="link" href="{% url 'restaurant:menu' %}">← Back to the menu</a></p>
+  <h1>Your <em>order.</em></h1>
+</section>
+
+{% if lines %}
+<section class="book">
+
+  <div class="book__form">
+    <ul class="cartlist">
+      {% for line in lines %}
+      <li class="cartline">
+        <div class="cartline__name">
+          <h2>{{ line.item.name }}</h2>
+          <p class="mono">Rs. {{ line.item.price|floatformat:"0g" }} each</p>
+        </div>
+
+        <form class="cartline__qty" method="post" action="{% url 'restaurant:cart_update' %}">
+          {% csrf_token %}
+          <input type="hidden" name="item" value="{{ line.item.pk }}">
+          <button type="submit" name="quantity" value="{{ line.quantity|add:'-1' }}"
+                  aria-label="One less {{ line.item.name }}">−</button>
+          <span aria-live="polite" aria-label="Quantity">{{ line.quantity }}</span>
+          <button type="submit" name="quantity" value="{{ line.quantity|add:'1' }}"
+                  aria-label="One more {{ line.item.name }}"
+                  {% if line.quantity >= max_quantity %}disabled{% endif %}>+</button>
+        </form>
+
+        <p class="cartline__total">Rs. {{ line.total|floatformat:"0g" }}</p>
+
+        <form method="post" action="{% url 'restaurant:cart_update' %}">
+          {% csrf_token %}
+          <input type="hidden" name="item" value="{{ line.item.pk }}">
+          <input type="hidden" name="quantity" value="0">
+          <button class="trip__cancel mono" type="submit">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="book__fine mono"><a class="link" href="{% url 'restaurant:menu' %}">+ Add more dishes</a></p>
+  </div>
+
+  <aside class="sumcard" aria-label="Order total">
+    <h2 class="sumcard__name">Summary</h2>
+    <dl class="sumcard__rows">
+      <div><dt class="mono">Dishes</dt><dd>{{ cart_count }}</dd></div>
+      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>Rs. {{ subtotal|floatformat:"0g" }}</dd></div>
+    </dl>
+    <p class="book__fine mono">Delivery fee, if any, is added at checkout.</p>
+    <a class="slip__go" href="{% url 'restaurant:checkout' %}">Checkout <span aria-hidden="true">→</span></a>
+  </aside>
+
+</section>
+{% else %}
+<section class="results">
+  <p class="rooms__empty">Your order is empty. <a class="link" href="{% url 'restaurant:menu' %}">Browse the menu</a>.</p>
+</section>
+{% endif %}
+
+{% endblock %}

@@ -2,15 +2,25 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import TableReservationForm
-from .models import FoodCategory, MenuItem, RestaurantTable, TableReservation
-from .rules import can_cancel_table
+from .cart import MAX_QUANTITY, Cart
+from .forms import CheckoutForm, TableReservationForm
+from .models import (
+    FoodCategory,
+    MenuItem,
+    Order,
+    OrderItem,
+    RestaurantTable,
+    TableReservation,
+)
+from .rules import can_cancel_order, can_cancel_table
 
 # A logged-out guest's form details, kept while they log in.
 DRAFT_KEY = "table_draft"
@@ -37,7 +47,17 @@ def menu(request):
     # Hide categories that have nothing available right now.
     categories = [c for c in categories if c.available_items]
 
-    return render(request, "restaurant/menu.html", {"categories": categories})
+    cart = Cart(request)
+    for category in categories:
+        for item in category.available_items:
+            item.in_cart = cart.quantity_of(item.pk)
+
+    lines, _ = cart.lines()
+    return render(request, "restaurant/menu.html", {
+        "categories": categories,
+        "cart_lines": lines,
+        "cart_subtotal": Cart.subtotal(lines),
+    })
 
 
 class SlotFull(Exception):
@@ -169,3 +189,178 @@ def cancel_table(request, booking_number):
                 "This booking can't be cancelled online. Please call the restaurant.",
             )
     return redirect("accounts:bookings")
+
+
+# ============================================================
+# FOOD ORDERING
+# ============================================================
+
+def _quantity(value, default):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _back(request, fallback):
+    """Go back to a safe ?next= address, or the fallback."""
+    nxt = request.POST.get("next", "")
+    if nxt and url_has_allowed_host_and_scheme(
+        nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(nxt)
+    return redirect(fallback)
+
+
+@require_POST
+def cart_add(request):
+    item = get_object_or_404(
+        MenuItem,
+        pk=_quantity(request.POST.get("item"), 0),
+        is_available=True,
+        category__is_active=True,
+    )
+    cart = Cart(request)
+    if cart.quantity_of(item.pk) >= MAX_QUANTITY:
+        messages.info(request, f"You can order up to {MAX_QUANTITY} of one dish online.")
+    else:
+        cart.add(item.pk, max(1, _quantity(request.POST.get("quantity"), 1)))
+        messages.success(request, f"Added {item.name} to your order.")
+    return _back(request, "restaurant:menu")
+
+
+@require_POST
+def cart_update(request):
+    item_id = _quantity(request.POST.get("item"), 0)
+    Cart(request).set(item_id, _quantity(request.POST.get("quantity"), 0))
+    return _back(request, "restaurant:cart")
+
+
+def cart_view(request):
+    cart = Cart(request)
+    lines, removed = cart.lines()
+    if removed:
+        messages.info(
+            request,
+            "Some dishes are no longer available and were removed from your order.",
+        )
+    return render(request, "restaurant/cart.html", {
+        "lines": lines,
+        "subtotal": Cart.subtotal(lines),
+        "max_quantity": MAX_QUANTITY,
+    })
+
+
+def _place_order(user, lines, data):
+    """
+    Create the order and its items in one transaction. The models
+    check the details and the delivery minimum; any problem rolls
+    everything back and is raised as a ValidationError.
+    """
+    with transaction.atomic():
+        order = Order(
+            customer=user,
+            fulfillment_type=data["fulfillment_type"],
+            table=data["table"],
+            delivery_zone=data["delivery_zone"],
+            recipient_name=data["recipient_name"],
+            delivery_phone=data["delivery_phone"],
+            delivery_address=data["delivery_address"],
+            delivery_landmark=data["delivery_landmark"],
+            payment_method=Order.PaymentMethod.CASH_ON_DELIVERY,
+            special_instructions=data["special_instructions"],
+        )
+        order.save()
+
+        for line in lines:
+            OrderItem.objects.create(
+                order=order,
+                menu_item=line.item,
+                quantity=line.quantity,
+            )
+
+        order.validate_delivery_minimum()
+        return order
+
+
+@login_required
+def checkout(request):
+    cart = Cart(request)
+    lines, removed = cart.lines()
+
+    if not lines:
+        messages.info(request, "Your order is empty. Add something from the menu first.")
+        return redirect("restaurant:menu")
+
+    if request.method == "POST":
+        form = CheckoutForm(request.POST)
+
+        if removed:
+            # Something sold out while they were checking out.
+            messages.error(
+                request,
+                "Some dishes are no longer available and were removed. "
+                "Please check your order again.",
+            )
+            return redirect("restaurant:cart")
+
+        if form.is_valid():
+            try:
+                order = _place_order(request.user, lines, form.cleaned_data)
+            except ValidationError as error:
+                for message in error.messages:
+                    form.add_error(None, message)
+            else:
+                cart.clear()
+                messages.success(request, "Order placed. Thank you!")
+                return redirect("restaurant:order_detail", order_number=order.order_number)
+    else:
+        user = request.user
+        form = CheckoutForm(initial={
+            "fulfillment_type": Order.FulfillmentType.TAKEAWAY,
+            "recipient_name": user.get_full_name() or user.username,
+            "delivery_phone": user.phone_number,
+        })
+
+    return render(request, "restaurant/checkout.html", {
+        "form": form,
+        "lines": lines,
+        "subtotal": Cart.subtotal(lines),
+    })
+
+
+@login_required
+def order_detail(request, order_number):
+    order = get_object_or_404(
+        Order.objects.select_related("table", "delivery_zone"),
+        order_number=order_number,
+        customer=request.user,  # guests can only see their own orders
+    )
+    items = list(order.items.all())
+    return render(request, "restaurant/order_detail.html", {
+        "order": order,
+        "items": items,
+        "subtotal": sum((i.line_total for i in items), 0),
+        "can_cancel": can_cancel_order(order),
+    })
+
+
+@login_required
+@require_POST
+def cancel_order(request, order_number):
+    with transaction.atomic():
+        order = get_object_or_404(
+            Order.objects.select_for_update(),
+            order_number=order_number,
+            customer=request.user,
+        )
+        if can_cancel_order(order):
+            order.status = Order.Status.CANCELLED
+            order.save()
+            messages.success(request, "Your order has been cancelled.")
+        else:
+            messages.error(
+                request,
+                "The kitchen has already started on this order. Please call the restaurant.",
+            )
+    return redirect("restaurant:order_detail", order_number=order_number)

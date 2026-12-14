@@ -28,7 +28,7 @@
 
     <ul class="menulist">
       {% for item in cat.available_items %}
-      <li class="dishrow{% if item.image %} dishrow--photo{% endif %}">
+      <li class="dishrow{% if item.image %} dishrow--photo{% endif %}" id="dish-{{ item.pk }}">
         {% if item.image %}
         <img class="dishrow__img" src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">
         {% endif %}
@@ -38,7 +38,17 @@
           {% if item.description %}<p>{{ item.description }}</p>{% endif %}
         </div>
 
-        <span class="dishrow__price mono">Rs. {{ item.price|floatformat:"0g" }}</span>
+        <div class="dishrow__side">
+          <span class="dishrow__price mono">Rs. {{ item.price|floatformat:"0g" }}</span>
+          <form method="post" action="{% url 'restaurant:cart_add' %}">
+            {% csrf_token %}
+            <input type="hidden" name="item" value="{{ item.pk }}">
+            <input type="hidden" name="next" value="{{ request.path }}#dish-{{ item.pk }}">
+            <button class="dishrow__add mono" type="submit" aria-label="Add {{ item.name }} to your order">
+              + Add{% if item.in_cart %} <span class="dishrow__count">{{ item.in_cart }} in order</span>{% endif %}
+            </button>
+          </form>
+        </div>
       </li>
       {% endfor %}
     </ul>
@@ -48,6 +58,16 @@
 
 {% else %}
 <p class="menupage__empty">The menu is being prepared. Please check back soon.</p>
+{% endif %}
+
+{% if cart_lines %}
+<aside class="orderbar" aria-label="Your order">
+  <p class="orderbar__sum">
+    <span class="mono">Your order</span>
+    {{ cart_count }} dish{{ cart_count|pluralize:"es" }} · Rs. {{ cart_subtotal|floatformat:"0g" }}
+  </p>
+  <a class="btn btn--rust" href="{% url 'restaurant:cart' %}">View order <span aria-hidden="true">→</span></a>
+</aside>
 {% endif %}
 
 <section class="menucta">

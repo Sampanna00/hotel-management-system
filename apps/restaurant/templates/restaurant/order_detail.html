@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Order · ABC Hotel{% endblock %}
+{% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label">Thank you, {{ user.first_name|default:user.username }}</p>
+  <h1>Order <em>{% if order.status == "CANCELLED" %}cancelled.{% else %}placed.{% endif %}</em></h1>
+</section>
+
+<section class="done">
+
+  <div class="done__card">
+    <p class="done__status">
+      <span class="status status--{{ order.status|lower }} mono">{{ order.get_status_display }}</span>
+    </p>
+
+    {% if order.status == "PENDING" %}
+    <p class="done__note">The kitchen has your order and will start on it shortly.</p>
+    {% elif order.status == "PREPARING" %}
+    <p class="done__note">The kitchen is preparing your food.</p>
+    {% elif order.status == "READY" %}
+    <p class="done__note">
+      {% if order.fulfillment_type == "TAKEAWAY" %}Your food is ready to pick up.
+      {% elif order.fulfillment_type == "DELIVERY" %}Your food is ready and will be on its way soon.
+      {% else %}Your food is ready and on its way to your table.{% endif %}
+    </p>
+    {% elif order.status == "COMPLETED" %}
+    <p class="done__note">Enjoy your meal.</p>
+    {% endif %}
+
+    <dl class="sheet">
+      <div><dt class="mono">Order number</dt><dd class="done__ref">{{ order.order_number }}</dd></div>
+      <div><dt class="mono">Placed</dt><dd>{{ order.created_at|date:"j F Y, H:i" }}</dd></div>
+      <div><dt class="mono">Type</dt><dd>{{ order.get_fulfillment_type_display }}</dd></div>
+      {% if order.table %}
+      <div><dt class="mono">Table</dt><dd>{{ order.table.table_number }}</dd></div>
+      {% endif %}
+      {% if order.fulfillment_type == "DELIVERY" %}
+      <div><dt class="mono">Deliver to</dt><dd>{{ order.recipient_name }}, {{ order.delivery_phone }}<br>{{ order.delivery_address }}{% if order.delivery_landmark %}<br>{{ order.delivery_landmark }}{% endif %}</dd></div>
+      <div><dt class="mono">Area</dt><dd>{{ order.delivery_zone.name }} · about {{ order.delivery_zone.estimated_delivery_minutes }} min</dd></div>
+      {% endif %}
+      {% if order.special_instructions %}
+      <div><dt class="mono">Notes</dt><dd>{{ order.special_instructions }}</dd></div>
+      {% endif %}
+
+      {% for item in items %}
+      <div><dt>{{ item.quantity }} × {{ item.item_name }}</dt><dd>Rs. {{ item.line_total|floatformat:"0g" }}</dd></div>
+      {% endfor %}
+      {% if order.delivery_fee %}
+      <div><dt class="mono">Subtotal</dt><dd>Rs. {{ subtotal|floatformat:"0g" }}</dd></div>
+      <div><dt class="mono">Delivery</dt><dd>Rs. {{ order.delivery_fee|floatformat:"0g" }}</dd></div>
+      {% endif %}
+      <div class="sheet__total"><dt class="mono">Total, pay in cash</dt><dd>Rs. {{ order.total_amount|floatformat:"0g" }}</dd></div>
+    </dl>
+
+    <div class="done__actions">
+      <a class="btn btn--rust" href="{% url 'accounts:bookings' %}">My bookings <span aria-hidden="true">→</span></a>
+      <a class="link" href="{% url 'restaurant:menu' %}">Back to the menu</a>
+    </div>
+
+    {% if can_cancel %}
+    <form class="done__cancel" method="post" action="{% url 'restaurant:cancel_order' order.order_number %}"
+          onsubmit="return confirm('Cancel this order?')">
+      {% csrf_token %}
+      <button class="mono" type="submit">Cancel this order</button>
+    </form>
+    {% endif %}
+  </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="f{% if full %} f--full{% endif %}">
+  <label class="mono" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% for e in field.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+</div>

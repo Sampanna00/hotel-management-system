@@ -37,9 +37,10 @@
     </li>
     {% endfor %}
   </ul>
-  {% elif not tables %}
-  <p class="rooms__empty">No bookings yet. <a class="link" href="{% url 'hotel:room_list' %}">Find a room</a>
-    or <a class="link" href="{% url 'restaurant:book_table' %}">book a table</a>.</p>
+  {% elif not tables and not orders %}
+  <p class="rooms__empty">No bookings yet. <a class="link" href="{% url 'hotel:room_list' %}">Find a room</a>,
+    <a class="link" href="{% url 'restaurant:book_table' %}">book a table</a>
+    or <a class="link" href="{% url 'restaurant:menu' %}">order food</a>.</p>
   {% endif %}
 
   {% if tables %}
@@ -64,6 +65,36 @@
               onsubmit="return confirm('Cancel this table booking?')">
           {% csrf_token %}
           <button class="trip__cancel mono" type="submit">Cancel booking</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if orders %}
+  <h2 class="trips__head">Food orders</h2>
+  <ul class="trips">
+    {% for o in orders %}
+    <li class="trip">
+      <div class="trip__main">
+        <p class="mono label" title="{{ o.order_number }}">{{ o.order_number|slice:":12" }}</p>
+        <h2 class="trip__name">{{ o.get_fulfillment_type_display }}</h2>
+        <p class="trip__meta mono">
+          {{ o.created_at|date:"j M Y, H:i" }} · {{ o.dish_count }} dish{{ o.dish_count|pluralize:"es" }}
+          · Rs. {{ o.total_amount|floatformat:"0g" }}
+        </p>
+        <p><a class="link" href="{% url 'restaurant:order_detail' o.order_number %}">View details</a></p>
+      </div>
+
+      <div class="trip__side">
+        <span class="status status--{{ o.status|lower }} mono">{{ o.get_status_display }}</span>
+        {% if o.can_cancel %}
+        <form method="post" action="{% url 'restaurant:cancel_order' o.order_number %}"
+              onsubmit="return confirm('Cancel this order?')">
+          {% csrf_token %}
+          <button class="trip__cancel mono" type="submit">Cancel order</button>
         </form>
         {% endif %}
       </div>

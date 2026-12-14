@@ -4,7 +4,13 @@ from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
 
-from .models import TABLE_TIME_SLOTS, TableReservation
+from .models import (
+    TABLE_TIME_SLOTS,
+    DeliveryZone,
+    Order,
+    RestaurantTable,
+    TableReservation,
+)
 
 MAX_DAYS_AHEAD = 60
 
@@ -95,3 +101,147 @@ class TableReservationForm(forms.Form):
             "guests": data["guests"],
             "notes": data["notes"],
         }
+
+
+# ============================================================
+# FOOD ORDER CHECKOUT
+# ============================================================
+
+class TableChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, table):
+        label = f"Table {table.table_number}"
+        if table.location:
+            label += f" · {table.location}"
+        return label
+
+
+class ZoneChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, zone):
+        label = f"{zone.name} · Rs. {zone.delivery_fee:,.0f} delivery"
+        if zone.minimum_order_amount:
+            label += f" · min. order Rs. {zone.minimum_order_amount:,.0f}"
+        return label + f" · about {zone.estimated_delivery_minutes} min"
+
+
+class CheckoutForm(forms.Form):
+    """
+    How the guest wants their food. Only the fields for the chosen
+    option are kept; the rest are cleared before the order is made.
+    """
+
+    DELIVERY_FIELDS = (
+        "delivery_zone",
+        "recipient_name",
+        "delivery_phone",
+        "delivery_address",
+        "delivery_landmark",
+    )
+
+    fulfillment_type = forms.ChoiceField(
+        widget=forms.RadioSelect,
+        label="How would you like it?",
+    )
+    table = TableChoiceField(
+        queryset=RestaurantTable.objects.none(),
+        required=False,
+        empty_label="Pick your table",
+        label="Your table",
+    )
+    delivery_zone = ZoneChoiceField(
+        queryset=DeliveryZone.objects.none(),
+        required=False,
+        empty_label="Pick your area",
+        label="Delivery area",
+    )
+    recipient_name = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Name",
+        widget=forms.TextInput(attrs={"autocomplete": "name"}),
+    )
+    delivery_phone = forms.CharField(
+        max_length=30,
+        required=False,
+        validators=[phone_validator],
+        label="Phone",
+        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"}),
+    )
+    delivery_address = forms.CharField(
+        max_length=300,
+        required=False,
+        label="Address",
+        widget=forms.Textarea(attrs={"rows": 2, "autocomplete": "street-address"}),
+    )
+    delivery_landmark = forms.CharField(
+        max_length=255,
+        required=False,
+        label="Landmark (optional)",
+        widget=forms.TextInput(attrs={"placeholder": "Near the temple, blue gate"}),
+    )
+    special_instructions = forms.CharField(
+        max_length=500,
+        required=False,
+        label="Anything the kitchen should know",
+        widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Less spicy, no onions"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        tables = (
+            RestaurantTable.objects
+            .exclude(status=RestaurantTable.Status.MAINTENANCE)
+            .order_by("table_number")
+        )
+        zones = DeliveryZone.objects.filter(is_active=True).order_by("name")
+        self.fields["table"].queryset = tables
+        self.fields["delivery_zone"].queryset = zones
+
+        # Offer only what the restaurant has set up.
+        labels = {
+            Order.FulfillmentType.DINE_IN: "Dine in, I'm at a table",
+            Order.FulfillmentType.TAKEAWAY: "Takeaway, I'll pick it up",
+            Order.FulfillmentType.DELIVERY: "Delivery to my address",
+        }
+        choices = []
+        for value in Order.FulfillmentType.values:
+            if value == Order.FulfillmentType.DINE_IN and not tables.exists():
+                continue
+            if value == Order.FulfillmentType.DELIVERY and not zones.exists():
+                continue
+            choices.append((value, labels[value]))
+        self.fields["fulfillment_type"].choices = choices
+
+    def clean(self):
+        cleaned = super().clean()
+        kind = cleaned.get("fulfillment_type")
+
+        for name in ("recipient_name", "delivery_phone", "delivery_address", "delivery_landmark"):
+            cleaned[name] = (cleaned.get(name) or "").strip()
+
+        if kind == Order.FulfillmentType.DINE_IN:
+            if not cleaned.get("table"):
+                self.add_error("table", "Please pick the table you're sitting at.")
+        else:
+            cleaned["table"] = None
+            self.errors.pop("table", None)
+
+        if kind == Order.FulfillmentType.DELIVERY:
+            required = {
+                "delivery_zone": "Please pick your area.",
+                "recipient_name": "Who should we deliver to?",
+                "delivery_phone": "We need a phone number for the rider.",
+                "delivery_address": "Please enter the delivery address.",
+            }
+            for name, message in required.items():
+                if not cleaned.get(name) and name not in self.errors:
+                    self.add_error(name, message)
+        else:
+            cleaned["delivery_zone"] = None
+            for name in self.DELIVERY_FIELDS[1:]:
+                cleaned[name] = ""
+            # Errors in hidden delivery fields shouldn't block the order.
+            for name in self.DELIVERY_FIELDS:
+                self.errors.pop(name, None)
+
+        return cleaned

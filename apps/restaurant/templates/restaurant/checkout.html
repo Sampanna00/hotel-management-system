@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout · ABC Hotel{% endblock %}
+{% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label"><a class="link" href="{% url 'restaurant:cart' %}">← Back to your order</a></p>
+  <h1>Check<em>out.</em></h1>
+</section>
+
+<section class="book">
+
+  <form class="book__form" method="post" novalidate data-checkout>
+    {% csrf_token %}
+
+    <p class="book__who mono">Ordering as {{ user.get_full_name|default:user.username }} · {{ user.email }}</p>
+
+    {% if form.non_field_errors %}
+    <div class="book__err" role="alert">
+      {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    <fieldset class="howto">
+      <legend class="mono">{{ form.fulfillment_type.label }}</legend>
+      {% for radio in form.fulfillment_type %}
+      <label class="howto__opt">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>
+      {% endfor %}
+      {% for e in form.fulfillment_type.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+    </fieldset>
+
+    <fieldset class="book__grid howto__part" data-for="DINE_IN">
+      <legend class="sr-only">Dine in</legend>
+      {% include "restaurant/includes/checkout_field.html" with field=form.table full=True %}
+    </fieldset>
+
+    <fieldset class="book__grid howto__part" data-for="DELIVERY">
+      <legend class="sr-only">Delivery details</legend>
+      {% include "restaurant/includes/checkout_field.html" with field=form.delivery_zone full=True %}
+      {% include "restaurant/includes/checkout_field.html" with field=form.recipient_name %}
+      {% include "restaurant/includes/checkout_field.html" with field=form.delivery_phone %}
+      {% include "restaurant/includes/checkout_field.html" with field=form.delivery_address full=True %}
+      {% include "restaurant/includes/checkout_field.html" with field=form.delivery_landmark full=True %}
+    </fieldset>
+
+    <div class="book__grid">
+      {% include "restaurant/includes/checkout_field.html" with field=form.special_instructions full=True %}
+    </div>
+
+    <button class="slip__go" type="submit">Place order <span aria-hidden="true">→</span></button>
+    <p class="book__fine mono">Pay in cash when you get your food.</p>
+  </form>
+
+  <aside class="sumcard" aria-label="Your order">
+    <h2 class="sumcard__name">Your order</h2>
+    <dl class="sumcard__rows">
+      {% for line in lines %}
+      <div><dt>{{ line.quantity }} × {{ line.item.name }}</dt><dd>Rs. {{ line.total|floatformat:"0g" }}</dd></div>
+      {% endfor %}
+      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>Rs. {{ subtotal|floatformat:"0g" }}</dd></div>
+    </dl>
+    <p class="book__fine mono">Delivery adds your area's fee shown above.</p>
+  </aside>
+
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Show only the details for the chosen option. Without JavaScript
+  // every section stays visible and the server ignores the unused ones.
+  (function () {
+    const form = document.querySelector("[data-checkout]");
+    if (!form) return;
+    const parts = form.querySelectorAll(".howto__part");
+    function update() {
+      const picked = form.querySelector("input[name=fulfillment_type]:checked");
+      parts.forEach((part) => {
+        part.hidden = !picked || part.dataset.for !== picked.value;
+      });
+    }
+    form.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}
