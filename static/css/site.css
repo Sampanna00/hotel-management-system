@@ -489,8 +489,7 @@ body.page-auth main{padding-top:0}
 .menupage__empty{padding:2rem var(--pad) 6rem;opacity:.65}
 
 .menucta{display:flex;justify-content:space-between;align-items:center;gap:2rem;flex-wrap:wrap;
-  padding:3rem var(--pad) 5rem;border-top:1px solid var(--ink);margin:0 var(--pad)}
-.menucta{padding-left:0;padding-right:0}
+  padding:3rem 0 5rem;border-top:1px solid var(--ink);margin:0 var(--pad)}
 .menucta__line{font:500 clamp(2rem,4vw,3.4rem)/1 var(--serif)}
 .menucta__line em{color:var(--rust)}
 

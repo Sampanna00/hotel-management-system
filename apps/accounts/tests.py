@@ -167,6 +167,25 @@ class VerificationStatusTests(TestCase):
         response = self.client.get(reverse("accounts:verification_status"))
         self.assertEqual(response.json(), {"verified": False})
 
+    def test_status_after_resend_from_login_page(self):
+        # A fresh browser that only used "Resend" knows the email, not the account.
+        self.client.cookies.clear()
+        self.client.post(
+            reverse("accounts:resend_verification"), {"email": self.user.email}
+        )
+        self.assertNotIn("pending_user", self.client.session)
+        url = reverse("accounts:verification_status")
+        self.assertEqual(self.client.get(url).json(), {"verified": False})
+        self.verify()
+        self.assertEqual(self.client.get(url).json(), {"verified": True})
+
+    def test_resend_for_other_address_forgets_signup_account(self):
+        self.client.post(
+            reverse("accounts:resend_verification"), {"email": "other@example.com"}
+        )
+        self.assertNotIn("pending_user", self.client.session)
+        self.assertEqual(self.client.session["pending_email"], "other@example.com")
+
     def test_check_email_page_shows_while_unverified(self):
         response = self.client.get(reverse("accounts:check_email"))
         self.assertEqual(response.status_code, 200)

@@ -84,13 +84,16 @@ def register(request):
 
 
 def _pending_user_verified(request):
-    pk = request.session.get("pending_user")
     email = request.session.get("pending_email")
-    if not pk or not email:
+    if not email:
         return False
-    return get_user_model().objects.filter(
-        pk=pk, email__iexact=email, email_verified=True
-    ).exists()
+    users = get_user_model().objects.filter(email__iexact=email, email_verified=True)
+    # After sign-up we also know the account. After "Resend" from the
+    # login page we only know the address, which is enough here.
+    pk = request.session.get("pending_user")
+    if pk:
+        users = users.filter(pk=pk)
+    return users.exists()
 
 
 def check_email(request):
@@ -149,6 +152,11 @@ def resend_verification(request):
         )
 
     if email:
+        previous = (request.session.get("pending_email") or "").lower()
+        if email != previous:
+            # The sign-up account (if any) no longer matches this address.
+            # Don't store the new account's id: change_email trusts it.
+            request.session.pop("pending_user", None)
         request.session["pending_email"] = email
         return redirect("accounts:check_email")
     return redirect("accounts:login")
