@@ -1,15 +1,15 @@
+{% with ns=request.resolver_match.namespace url_name=request.resolver_match.url_name %}
 <header class="nav" id="nav">
-  <a class="nav__logo" href="/" aria-label="ABC Hotel, home">ABC<i>.</i></a>
+  <a class="nav__logo" href="{% url 'core:home' %}" aria-label="ABC Hotel, home">ABC<i>.</i></a>
 
   <nav class="nav__links mono" id="nav-links" aria-label="Primary">
-    <a href="{% url 'hotel:room_list' %}">Rooms</a>
-    <a href="/#dining">Dining</a>
-    <a href="/#table">Book a table</a>
-    <a href="/#notes">Guest notes</a>
+    <a href="{% url 'hotel:room_list' %}"{% if ns == "hotel" or ns == "reservations" %} aria-current="page"{% endif %}>Rooms</a>
+    <a href="{% url 'restaurant:menu' %}"{% if url_name == "menu" %} aria-current="page"{% endif %}>Menu</a>
+    <a href="{% url 'restaurant:book_table' %}"{% if url_name == "book_table" or url_name == "table_confirmation" %} aria-current="page"{% endif %}>Book a table</a>
 
 <span class="nav__account">
   {% if user.is_authenticated %}
-    <a href="{% url 'accounts:bookings' %}">{{ user.first_name|default:user.username }}</a>
+    <a href="{% url 'accounts:bookings' %}"{% if url_name == "bookings" %} aria-current="page"{% endif %} title="My bookings">{{ user.first_name|default:user.username }}</a>
     <form method="post" action="{% url 'accounts:logout' %}">
       {% csrf_token %}
       <button type="submit" class="mono">Log out</button>
@@ -20,12 +20,10 @@
 </span>
   </nav>
 
-  <a class="nav__cta mono" href="{% url 'hotel:room_list' %}">Book now</a>
+  <a class="nav__cta mono" href="{% url 'hotel:room_list' %}">Book a room</a>
 
   <button class="nav__burger" id="burger" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
     <span></span><span></span>
   </button>
 </header>
-
-
-</div>
+{% endwith %}

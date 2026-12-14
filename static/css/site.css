@@ -59,6 +59,7 @@ body:not(.page-home) main{padding-top:var(--nav-h)}
 .nav__logo i{font-style:normal;color:var(--rust)}
 .nav__links{display:flex;align-items:center;gap:clamp(1rem,2.2vw,2rem)}
 .nav__links a:hover,.nav__account button:hover{text-decoration:line-through}
+.nav__links a[aria-current="page"]{text-decoration:underline;text-underline-offset:.35em;text-decoration-thickness:1px}
 .nav__account{display:flex;gap:1.2rem;align-items:center;padding-left:1.4rem;border-left:1px solid currentColor}
 .nav__account form{display:inline}
 .nav__account button{background:none;border:0;cursor:pointer;padding:0;opacity:.7}

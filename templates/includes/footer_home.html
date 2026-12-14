@@ -4,7 +4,7 @@
     <p class="foot__line">Come late.<br><em>We'll be up.</em></p>
     <div class="foot__actions">
       <a class="btn btn--rust" href="{% url 'hotel:room_list' %}">Reserve a room <span aria-hidden="true">→</span></a>
-      <a class="link" href="/#table">Book a table</a>
+      <a class="link" href="{% url 'restaurant:book_table' %}">Book a table</a>
     </div>
     <div class="foot__tag" aria-hidden="true">
       <span class="mono">Reception</span>
@@ -31,9 +31,9 @@
 
     <div>
       <p class="mono label">Explore</p>
-      <p><a href="/#rooms">Rooms</a></p>
+      <p><a href="{% url 'hotel:room_list' %}">Rooms</a></p>
       <p><a href="{% url 'restaurant:menu' %}">Menu</a></p>
-      <p><a href="/#table">Book a table</a></p>
+      <p><a href="{% url 'restaurant:book_table' %}">Book a table</a></p>
       <p><a href="{% url 'accounts:login' %}">Guest login</a></p>
     </div>
 
