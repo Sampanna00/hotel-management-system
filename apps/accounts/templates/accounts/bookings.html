@@ -37,8 +37,39 @@
     </li>
     {% endfor %}
   </ul>
-  {% else %}
-  <p class="rooms__empty">No bookings yet. <a class="link" href="{% url 'hotel:room_list' %}">Find a room</a>.</p>
+  {% elif not tables %}
+  <p class="rooms__empty">No bookings yet. <a class="link" href="{% url 'hotel:room_list' %}">Find a room</a>
+    or <a class="link" href="{% url 'restaurant:book_table' %}">book a table</a>.</p>
+  {% endif %}
+
+  {% if tables %}
+  <h2 class="trips__head">Restaurant tables</h2>
+  <ul class="trips">
+    {% for t in tables %}
+    <li class="trip">
+      <div class="trip__main">
+        <p class="mono label" title="{{ t.booking_number }}">{{ t.booking_number|slice:":12" }}</p>
+        <h2 class="trip__name">Table for {{ t.guests }}</h2>
+        <p class="trip__meta mono">
+          {{ t.date|date:"j M Y" }} at {{ t.time|time:"H:i" }}
+          {% if t.table %}· Table {{ t.table.table_number }}{% endif %}
+        </p>
+        <p><a class="link" href="{% url 'restaurant:table_confirmation' t.booking_number %}">View details</a></p>
+      </div>
+
+      <div class="trip__side">
+        <span class="status status--{{ t.status|lower }} mono">{{ t.get_status_display }}</span>
+        {% if t.can_cancel %}
+        <form method="post" action="{% url 'restaurant:cancel_table' t.booking_number %}"
+              onsubmit="return confirm('Cancel this table booking?')">
+          {% csrf_token %}
+          <button class="trip__cancel mono" type="submit">Cancel booking</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
   {% endif %}
 </section>
 {% endblock %}

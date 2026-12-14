@@ -10,7 +10,7 @@ urlpatterns = [
     path("rooms/", include("apps.hotel.urls")),
     path("accounts/", include("apps.accounts.urls")),
     path("reservations/", include("apps.reservations.urls")),
-    path("menu/", include("apps.restaurant.urls")),
+    path("", include("apps.restaurant.urls")),
 ]
 
 

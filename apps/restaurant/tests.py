@@ -1,5 +1,8 @@
 
+import datetime
 from decimal import Decimal
+from unittest import mock
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -7,6 +10,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
 
 from .models import (
     DeliveryZone,
@@ -15,6 +20,7 @@ from .models import (
     Order,
     OrderItem,
     RestaurantTable,
+    TableReservation,
 )
 
 
@@ -509,3 +515,202 @@ class RestaurantModelTests(TestCase):
                 fulfillment_type=Order.FulfillmentType.TAKEAWAY
             )
         )
+
+
+class TableReservationViewTests(TestCase):
+    """
+    Booking a restaurant table from the website.
+    """
+
+    def setUp(self):
+        User = get_user_model()
+        suffix = uuid4().hex[:8]
+        self.user = User.objects.create_user(
+            username=f"diner_{suffix}",
+            email=f"diner_{suffix}@example.com",
+            password="TemporaryTestPassword123!",
+        )
+        self.other = User.objects.create_user(
+            username=f"other_{suffix}",
+            email=f"other_{suffix}@example.com",
+            password="TemporaryTestPassword123!",
+        )
+        self.url = reverse("restaurant:book_table")
+        self.tomorrow = timezone.localdate() + datetime.timedelta(days=1)
+
+    def form_data(self, **overrides):
+        data = {
+            "name": "Sita Sharma",
+            "phone": "+977 9800000000",
+            "date": self.tomorrow.isoformat(),
+            "time": "19:30",
+            "guests": "2",
+            "notes": "Window seat please",
+        }
+        data.update(overrides)
+        return data
+
+    def add_table(self, capacity, status=RestaurantTable.Status.AVAILABLE):
+        return RestaurantTable.objects.create(
+            table_number=f"T-{uuid4().hex[:8]}",
+            capacity=capacity,
+            status=status,
+        )
+
+    def book_for(self, user, guests, time="19:30"):
+        return TableReservation.objects.create(
+            customer=user,
+            name="Someone",
+            phone="9800000000",
+            date=self.tomorrow,
+            time=datetime.time.fromisoformat(time),
+            guests=guests,
+        )
+
+    # ── Booking ──
+
+    def test_logged_in_booking_is_saved_and_shown(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, self.form_data())
+
+        reservation = TableReservation.objects.get(customer=self.user)
+        self.assertRedirects(
+            response,
+            reverse("restaurant:table_confirmation", args=[reservation.booking_number]),
+        )
+        self.assertEqual(reservation.status, TableReservation.Status.PENDING)
+        self.assertEqual(reservation.time, datetime.time(19, 30))
+        self.assertEqual(reservation.guests, 2)
+        self.assertTrue(reservation.booking_number.startswith("TBL-"))
+
+    def test_logged_out_guest_keeps_details_through_login(self):
+        response = self.client.post(self.url, self.form_data())
+
+        login = reverse("accounts:login")
+        self.assertRedirects(
+            response,
+            f"{login}?{urlencode({'next': self.url})}",
+            fetch_redirect_response=False,
+        )
+        self.assertFalse(TableReservation.objects.exists())
+        self.assertEqual(self.client.session["table_draft"]["name"], "Sita Sharma")
+
+        # After logging in the form is filled in, ready to confirm.
+        self.client.force_login(self.user)
+        page = self.client.get(self.url)
+        self.assertContains(page, 'value="Sita Sharma"')
+        self.assertContains(page, "Window seat please")
+
+        self.client.post(self.url, self.form_data())
+        self.assertTrue(TableReservation.objects.filter(customer=self.user).exists())
+        self.assertNotIn("table_draft", self.client.session)
+
+    def test_past_date_is_rejected(self):
+        self.client.force_login(self.user)
+        yesterday = timezone.localdate() - datetime.timedelta(days=1)
+        response = self.client.post(self.url, self.form_data(date=yesterday.isoformat()))
+        self.assertContains(response, "That date has already passed.")
+        self.assertFalse(TableReservation.objects.exists())
+
+    def test_date_too_far_ahead_is_rejected(self):
+        self.client.force_login(self.user)
+        far = timezone.localdate() + datetime.timedelta(days=61)
+        response = self.client.post(self.url, self.form_data(date=far.isoformat()))
+        self.assertContains(response, "up to 60 days ahead")
+
+    def test_time_that_passed_today_is_rejected(self):
+        self.client.force_login(self.user)
+        now = timezone.make_aware(
+            datetime.datetime.combine(timezone.localdate(), datetime.time(20, 0))
+        )
+        with mock.patch("django.utils.timezone.now", return_value=now):
+            response = self.client.post(
+                self.url,
+                self.form_data(date=now.date().isoformat(), time="19:30"),
+            )
+        self.assertContains(response, "That time has already passed today.")
+
+    def test_time_outside_the_slots_is_rejected(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, self.form_data(time="03:00"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(TableReservation.objects.exists())
+
+    def test_same_guest_cannot_book_the_same_slot_twice(self):
+        self.client.force_login(self.user)
+        self.client.post(self.url, self.form_data())
+        response = self.client.post(self.url, self.form_data())
+        self.assertContains(response, "already have a table booked")
+        self.assertEqual(TableReservation.objects.count(), 1)
+
+    # ── Capacity ──
+
+    def test_full_time_slot_is_rejected(self):
+        self.add_table(capacity=4)
+        self.book_for(self.other, guests=3)
+
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, self.form_data(guests="2"))
+        self.assertContains(response, "fully booked at that time")
+        self.assertFalse(TableReservation.objects.filter(customer=self.user).exists())
+
+    def test_other_time_slots_are_not_affected(self):
+        self.add_table(capacity=4)
+        self.book_for(self.other, guests=4, time="18:30")
+
+        self.client.force_login(self.user)
+        self.client.post(self.url, self.form_data(guests="4"))
+        self.assertTrue(TableReservation.objects.filter(customer=self.user).exists())
+
+    def test_cancelled_bookings_free_their_seats(self):
+        self.add_table(capacity=4)
+        old = self.book_for(self.other, guests=4)
+        old.status = TableReservation.Status.CANCELLED
+        old.save()
+
+        self.client.force_login(self.user)
+        self.client.post(self.url, self.form_data(guests="4"))
+        self.assertTrue(TableReservation.objects.filter(customer=self.user).exists())
+
+    def test_tables_under_maintenance_do_not_count(self):
+        self.add_table(capacity=2)
+        self.add_table(capacity=8, status=RestaurantTable.Status.MAINTENANCE)
+
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, self.form_data(guests="4"))
+        self.assertContains(response, "fully booked at that time")
+
+    # ── After booking ──
+
+    def test_guest_cannot_see_someone_elses_booking(self):
+        reservation = self.book_for(self.other, guests=2)
+        self.client.force_login(self.user)
+        url = reverse("restaurant:table_confirmation", args=[reservation.booking_number])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_guest_can_cancel_an_upcoming_booking(self):
+        reservation = self.book_for(self.user, guests=2)
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("restaurant:cancel_table", args=[reservation.booking_number])
+        )
+        self.assertRedirects(response, reverse("accounts:bookings"))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, TableReservation.Status.CANCELLED)
+
+    def test_guest_cannot_cancel_someone_elses_booking(self):
+        reservation = self.book_for(self.other, guests=2)
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("restaurant:cancel_table", args=[reservation.booking_number])
+        )
+        self.assertEqual(response.status_code, 404)
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.status, TableReservation.Status.PENDING)
+
+    def test_my_bookings_lists_table_bookings(self):
+        self.book_for(self.user, guests=3)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("accounts:bookings"))
+        self.assertContains(response, "Table for 3")
+        self.assertContains(response, "Cancel booking")

@@ -154,18 +154,20 @@
     </ul>
   </div>
 
-  <form class="slip rv" action="/restaurant/book/" method="post">
+  <form class="slip rv" action="{% url 'restaurant:book_table' %}" method="post">
     {% csrf_token %}
     <p class="slip__title mono">Dine-in reservation</p>
 
     <div class="slip__grid">
       <div class="f f--wide">
         <label class="mono" for="t-name">Name</label>
-        <input id="t-name" name="name" type="text" autocomplete="name" required>
+        <input id="t-name" name="name" type="text" autocomplete="name" maxlength="150" required
+               {% if user.is_authenticated %}value="{{ user.get_full_name|default:user.username }}"{% endif %}>
       </div>
       <div class="f f--wide">
         <label class="mono" for="t-phone">Phone</label>
-        <input id="t-phone" name="phone" type="tel" autocomplete="tel" required>
+        <input id="t-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required
+               {% if user.is_authenticated %}value="{{ user.phone_number }}"{% endif %}>
       </div>
       <div class="f">
         <label class="mono" for="t-date">Date</label>
@@ -185,7 +187,7 @@
       </div>
       <div class="f f--full">
         <label class="mono" for="t-notes">Anything we should know</label>
-        <textarea id="t-notes" name="notes" rows="2" placeholder="Allergies, a birthday, a high chair"></textarea>
+        <textarea id="t-notes" name="notes" rows="2" maxlength="500" placeholder="Allergies, a birthday, a high chair"></textarea>
       </div>
     </div>
 

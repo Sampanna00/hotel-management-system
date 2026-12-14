@@ -362,7 +362,11 @@ h1,h2,h3{font-weight:500;letter-spacing:-.02em;line-height:.98}
 .status--pending{background:rgba(194,154,82,.28);color:#6e521c}
 .status--confirmed,.status--checked_in{background:rgba(35,44,29,.14);color:var(--moss)}
 .status--checked_out{background:rgba(22,18,14,.07);color:rgba(22,18,14,.7)}
-.status--cancelled,.status--rejected{background:rgba(181,68,27,.12);color:#8f3414}
+.status--cancelled,.status--rejected,.status--no_show{background:rgba(181,68,27,.12);color:#8f3414}
+.status--seated{background:rgba(35,44,29,.14);color:var(--moss)}
+.status--completed{background:rgba(22,18,14,.07);color:rgba(22,18,14,.7)}
+.trips__head{font-size:clamp(1.8rem,3vw,2.4rem);margin:3rem 0 .5rem}
+.trips__head:first-child{margin-top:0}
 @media (max-width:640px){.trip{flex-direction:column;align-items:flex-start}}
 
 /* ═══ AUTH PAGES (login / register) ═══ */

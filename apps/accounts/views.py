@@ -1,5 +1,6 @@
 import time
 from apps.reservations.rules import can_cancel
+from apps.restaurant.rules import can_cancel_table
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -207,4 +208,16 @@ def bookings(request):
     )
     for r in reservations:
         r.can_cancel = can_cancel(r)
-    return render(request, "accounts/bookings.html", {"reservations": reservations})
+
+    tables = list(
+        request.user.table_reservations
+        .select_related("table")
+        .order_by("-date", "-time")
+    )
+    for t in tables:
+        t.can_cancel = can_cancel_table(t)
+
+    return render(request, "accounts/bookings.html", {
+        "reservations": reservations,
+        "tables": tables,
+    })

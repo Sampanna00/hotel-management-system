@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Book a table · ABC Hotel{% endblock %}
+{% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label"><a class="link" href="{% url 'restaurant:menu' %}">← See the menu</a></p>
+  <h1>Hold a <em>table.</em></h1>
+</section>
+
+<section class="book">
+
+  <form class="book__form" method="post" action="{% url 'restaurant:book_table' %}" novalidate>
+    {% csrf_token %}
+
+    {% if user.is_authenticated %}
+    <p class="book__who mono">Booking as {{ user.get_full_name|default:user.username }} · {{ user.email }}</p>
+    {% else %}
+    <p class="book__who mono">You'll log in next. We'll keep these details.</p>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    <div class="book__err" role="alert">
+      {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="book__grid">
+      {% for field in form %}
+      <div class="f{% if field.name == 'notes' %} f--full{% endif %}">
+        <label class="mono" for="{{ field.id_for_label }}">
+          {% if field.name == "notes" %}Anything we should know{% else %}{{ field.label }}{% endif %}
+        </label>
+        {{ field }}
+        {% for e in field.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <button class="slip__go" type="submit">
+      {% if user.is_authenticated %}Hold my table{% else %}Continue to log in{% endif %}
+      <span aria-hidden="true">→</span>
+    </button>
+    <p class="book__fine mono">Staff will confirm your booking. No payment needed.</p>
+  </form>
+
+  <aside class="sumcard" aria-label="Opening hours">
+    <h2 class="sumcard__name">Opening hours</h2>
+    <p class="mono sumcard__meta">Parties of up to 20 online</p>
+    <dl class="sumcard__rows">
+      <div><dt class="mono">Lunch</dt><dd>12:00 – 14:30</dd></div>
+      <div><dt class="mono">Dinner</dt><dd>18:30 – 22:30</dd></div>
+      <div><dt class="mono">Larger groups</dt><dd>Please call us</dd></div>
+    </dl>
+  </aside>
+
+</section>
+
+{% endblock %}

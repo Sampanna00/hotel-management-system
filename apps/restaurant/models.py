@@ -1,10 +1,12 @@
+import datetime
 import uuid
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import Q
+from django.utils import timezone
 
 
 # ============================================================
@@ -1011,3 +1013,166 @@ class DeliveryZone(models.Model):
 
     def __str__(self):
         return self.name
+
+# ============================================================
+# TABLE RESERVATION MODEL
+# ============================================================
+
+def generate_table_booking_number():
+    """
+    Generate a unique table booking reference.
+
+    Example: TBL-A1B2C3D4E5F67890...
+    """
+    return f"TBL-{uuid.uuid4().hex.upper()}"
+
+
+# Seating times offered to guests: lunch and dinner.
+TABLE_TIME_SLOTS = (
+    datetime.time(12, 0),
+    datetime.time(13, 0),
+    datetime.time(14, 0),
+    datetime.time(18, 30),
+    datetime.time(19, 30),
+    datetime.time(20, 30),
+    datetime.time(21, 30),
+)
+
+
+class TableReservation(models.Model):
+    """
+    A guest's request to hold a restaurant table.
+
+    Staff confirm the request and may assign a specific table.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        SEATED = "SEATED", "Seated"
+        COMPLETED = "COMPLETED", "Completed"
+        CANCELLED = "CANCELLED", "Cancelled"
+        NO_SHOW = "NO_SHOW", "No-show"
+
+    # Statuses that take up seats for their time slot.
+    ACTIVE_STATUSES = (
+        Status.PENDING,
+        Status.CONFIRMED,
+        Status.SEATED,
+    )
+
+    MAX_GUESTS = 20
+
+    booking_number = models.CharField(
+        max_length=36,
+        unique=True,
+        default=generate_table_booking_number,
+        editable=False
+    )
+
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="table_reservations"
+    )
+
+    # Contact details for this booking. They may differ from the
+    # account, for example when booking for someone else.
+    name = models.CharField(
+        max_length=150
+    )
+
+    phone = models.CharField(
+        max_length=30
+    )
+
+    date = models.DateField()
+
+    time = models.TimeField()
+
+    guests = models.SmallIntegerField(
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(MAX_GUESTS),
+        ]
+    )
+
+    # Assigned by staff when confirming. Optional.
+    table = models.ForeignKey(
+        RestaurantTable,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reservations"
+    )
+
+    notes = models.TextField(
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        verbose_name = "Table Reservation"
+        verbose_name_plural = "Table Reservations"
+        ordering = ["-date", "-time"]
+
+        indexes = [
+            models.Index(
+                fields=["date", "time"],
+                name="table_resv_slot_idx"
+            ),
+        ]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(guests__gte=1) & Q(guests__lte=20),
+                name="table_resv_guests_range"
+            ),
+
+            models.CheckConstraint(
+                condition=Q(
+                    status__in=[
+                        "PENDING",
+                        "CONFIRMED",
+                        "SEATED",
+                        "COMPLETED",
+                        "CANCELLED",
+                        "NO_SHOW",
+                    ]
+                ),
+                name="table_resv_status_valid"
+            ),
+
+            # One active booking per guest for the same date and time.
+            models.UniqueConstraint(
+                fields=["customer", "date", "time"],
+                condition=Q(status__in=["PENDING", "CONFIRMED", "SEATED"]),
+                name="table_resv_one_active_per_slot"
+            ),
+        ]
+
+    @property
+    def starts_at(self):
+        """The booking's date and time as an aware datetime."""
+        return timezone.make_aware(
+            datetime.datetime.combine(self.date, self.time)
+        )
+
+    def __str__(self):
+        return (
+            f"{self.name}, {self.guests} guest(s) on "
+            f"{self.date:%Y-%m-%d} at {self.time:%H:%M}"
+        )

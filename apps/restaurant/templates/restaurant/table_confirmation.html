@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Table booking · ABC Hotel{% endblock %}
+{% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label">Thank you, {{ user.first_name|default:user.username }}</p>
+  <h1>Table <em>requested.</em></h1>
+</section>
+
+<section class="done">
+
+  <div class="done__card">
+    <p class="done__status">
+      <span class="status status--{{ reservation.status|lower }} mono">{{ reservation.get_status_display }}</span>
+    </p>
+
+    {% if reservation.status == "PENDING" %}
+    <p class="done__note">We've received your request. The restaurant will confirm it shortly.</p>
+    {% elif reservation.status == "CONFIRMED" %}
+    <p class="done__note">Your table is confirmed. We look forward to seeing you.</p>
+    {% elif reservation.status == "CANCELLED" %}
+    <p class="done__note">This booking was cancelled.</p>
+    {% endif %}
+
+    <dl class="sheet">
+      <div><dt class="mono">Booking number</dt><dd class="done__ref">{{ reservation.booking_number }}</dd></div>
+      <div><dt class="mono">Date</dt><dd>{{ reservation.date|date:"l, j F Y" }}</dd></div>
+      <div><dt class="mono">Time</dt><dd>{{ reservation.time|time:"H:i" }}</dd></div>
+      <div><dt class="mono">Guests</dt><dd>{{ reservation.guests }}</dd></div>
+      <div><dt class="mono">Name</dt><dd>{{ reservation.name }}</dd></div>
+      <div><dt class="mono">Phone</dt><dd>{{ reservation.phone }}</dd></div>
+      {% if reservation.table %}
+      <div><dt class="mono">Table</dt><dd>{{ reservation.table.table_number }}</dd></div>
+      {% endif %}
+      {% if reservation.notes %}
+      <div><dt class="mono">Notes</dt><dd>{{ reservation.notes }}</dd></div>
+      {% endif %}
+    </dl>
+
+    <div class="done__actions">
+      <a class="btn btn--rust" href="{% url 'accounts:bookings' %}">My bookings <span aria-hidden="true">→</span></a>
+      <a class="link" href="{% url 'restaurant:menu' %}">See the menu</a>
+    </div>
+
+    {% if can_cancel %}
+    <form class="done__cancel" method="post" action="{% url 'restaurant:cancel_table' reservation.booking_number %}"
+          onsubmit="return confirm('Cancel this table booking?')">
+      {% csrf_token %}
+      <button class="mono" type="submit">Cancel this booking</button>
+    </form>
+    {% endif %}
+  </div>
+
+</section>
+
+{% endblock %}

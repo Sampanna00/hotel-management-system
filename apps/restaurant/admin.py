@@ -10,6 +10,7 @@ from .models import (
     Order,
     OrderItem,
     RestaurantTable,
+    TableReservation,
 )
 
 
@@ -194,4 +195,29 @@ admin.site.register(FoodCategory, FoodCategoryAdmin)
 admin.site.register(MenuItem, MenuItemAdmin)
 admin.site.register(RestaurantTable, RestaurantTableAdmin)
 admin.site.register(DeliveryZone, DeliveryZoneAdmin)
+
+
+class TableReservationAdmin(RoleBasedAdminMixin, admin.ModelAdmin):
+    allowed_roles = (CustomUser.Role.RESTAURANT_STAFF,)
+
+    list_display = (
+        "date",
+        "time",
+        "name",
+        "guests",
+        "phone",
+        "table",
+        "status",
+    )
+    list_filter = ("status", "date")
+    list_editable = ("table", "status")
+    search_fields = ("booking_number", "name", "phone", "customer__email")
+    list_select_related = ("table", "customer")
+    date_hierarchy = "date"
+    ordering = ("date", "time")
+    autocomplete_fields = ("customer",)
+    readonly_fields = ("booking_number", "created_at", "updated_at")
+
+
+admin.site.register(TableReservation, TableReservationAdmin)
 admin.site.register(Order, OrderAdmin)
