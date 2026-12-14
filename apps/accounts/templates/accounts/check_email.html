@@ -39,13 +39,28 @@
   </div>
 </div>
 <script>
-  const timer = setInterval(async () => {
-    const res = await fetch("{% url 'accounts:verification_status' %}");
-    const data = await res.json();
-    if (data.verified) {
-      clearInterval(timer);
-      location.reload();
-    }
-  }, 3000);
+  // Move on to the login page as soon as the link has been clicked,
+  // even if it was opened on another device. Stop after 15 minutes.
+  (function () {
+    const started = Date.now();
+    const timer = setInterval(async () => {
+      if (Date.now() - started > 15 * 60 * 1000) {
+        clearInterval(timer);
+        return;
+      }
+      if (document.hidden) return;
+      try {
+        const res = await fetch("{% url 'accounts:verification_status' %}");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.verified) {
+          clearInterval(timer);
+          location.reload();
+        }
+      } catch (e) {
+        // Network blip: try again on the next tick.
+      }
+    }, 3000);
+  })();
 </script>
 {% endblock %}

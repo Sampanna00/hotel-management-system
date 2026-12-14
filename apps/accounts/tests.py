@@ -5,6 +5,11 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+
+from .tokens import email_verification_token
 
 
 class CustomUserModelTests(TestCase):
@@ -123,3 +128,63 @@ class CustomUserModelTests(TestCase):
         expected = f"{user.username} (Customer)"
 
         self.assertEqual(str(user), expected)
+
+
+class VerificationStatusTests(TestCase):
+    """
+    The "check your email" page notices when the link has been clicked.
+    """
+
+    def setUp(self):
+        suffix = uuid4().hex[:8]
+        self.user = get_user_model().objects.create_user(
+            username=f"pending_{suffix}",
+            email=f"pending_{suffix}@example.com",
+            password="TemporaryTestPassword123!",
+        )
+        session = self.client.session
+        session["pending_user"] = self.user.pk
+        session["pending_email"] = self.user.email
+        session.save()
+
+    def verify(self):
+        self.user.email_verified = True
+        self.user.save(update_fields=["email_verified"])
+
+    def test_status_is_false_before_verifying(self):
+        response = self.client.get(reverse("accounts:verification_status"))
+        self.assertEqual(response.json(), {"verified": False})
+
+    def test_status_is_true_after_verifying(self):
+        self.verify()
+        response = self.client.get(reverse("accounts:verification_status"))
+        self.assertEqual(response.json(), {"verified": True})
+
+    def test_status_is_false_without_a_pending_signup(self):
+        self.verify()
+        self.client.session.flush()
+        self.client.cookies.clear()
+        response = self.client.get(reverse("accounts:verification_status"))
+        self.assertEqual(response.json(), {"verified": False})
+
+    def test_check_email_page_shows_while_unverified(self):
+        response = self.client.get(reverse("accounts:check_email"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.user.email)
+
+    def test_check_email_redirects_to_login_once_verified(self):
+        self.verify()
+        response = self.client.get(reverse("accounts:check_email"))
+        self.assertRedirects(response, reverse("accounts:login"))
+        self.assertNotIn("pending_user", self.client.session)
+        self.assertNotIn("pending_email", self.client.session)
+
+    def test_verify_link_marks_user_verified(self):
+        uid = urlsafe_base64_encode(force_bytes(self.user.pk))
+        token = email_verification_token.make_token(self.user)
+        response = self.client.get(
+            reverse("accounts:verify_email", args=[uid, token])
+        )
+        self.assertRedirects(response, reverse("accounts:login"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.email_verified)
