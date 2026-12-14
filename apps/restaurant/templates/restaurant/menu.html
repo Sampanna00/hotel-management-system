@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Menu · ABC Hotel{% endblock %}
+{% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
+
+{% block content %}
+
+<section class="pagehead">
+  <p class="mono label">The kitchen</p>
+  <h1>Our <em>menu.</em></h1>
+</section>
+
+{% if categories %}
+
+<nav class="menunav mono" aria-label="Menu categories">
+  {% for cat in categories %}
+  <a href="#cat-{{ cat.pk }}">{{ cat.name }}</a>
+  {% endfor %}
+</nav>
+
+<div class="menupage">
+  {% for cat in categories %}
+  <section class="menucat" id="cat-{{ cat.pk }}">
+    <header class="menucat__head">
+      <h2>{{ cat.name }}</h2>
+      {% if cat.description %}<p class="menucat__desc">{{ cat.description }}</p>{% endif %}
+    </header>
+
+    <ul class="menulist">
+      {% for item in cat.available_items %}
+      <li class="dishrow{% if item.image %} dishrow--photo{% endif %}">
+        {% if item.image %}
+        <img class="dishrow__img" src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">
+        {% endif %}
+
+        <div class="dishrow__body">
+          <h3>{{ item.name }}</h3>
+          {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+        </div>
+
+        <span class="dishrow__price mono">Rs. {{ item.price|floatformat:"0g" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+
+{% else %}
+<p class="menupage__empty">The menu is being prepared. Please check back soon.</p>
+{% endif %}
+
+<section class="menucta">
+  <p class="menucta__line">Hungry? <em>Come and sit down.</em></p>
+  <a class="btn btn--rust" href="{% url 'core:home' %}#table">Book a table <span aria-hidden="true">→</span></a>
+</section>
+
+{% endblock %}
