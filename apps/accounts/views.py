@@ -4,17 +4,18 @@ from apps.restaurant.rules import can_cancel_table
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
 from django.utils.encoding import force_str
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
 from django.views.decorators.http import require_POST
 
 from .emails import send_verification_email
-from .forms import LoginForm, RegisterForm
+from .forms import LoginForm, RegisterForm, ResetRequestForm
 from .tokens import email_verification_token
 
 RESEND_COOLDOWN_SECONDS = 60
@@ -54,6 +55,30 @@ class SignInView(LoginView):
         else:
             self.request.session.set_expiry(0)  # until the browser closes
         return response
+
+
+class ResetRequestView(PasswordResetView):
+    """
+    Email a password reset link. Shows the same "check your inbox" page
+    whether or not the address has an account, so it can't be used to
+    find out who has one.
+    """
+
+    template_name = "accounts/password_reset_form.html"
+    form_class = ResetRequestForm
+    email_template_name = "accounts/email/password_reset.txt"
+    subject_template_name = "accounts/email/password_reset_subject.txt"
+    success_url = reverse_lazy("accounts:password_reset_done")
+
+    COOLDOWN_KEY = "reset_last_sent"
+
+    def form_valid(self, form):
+        last = self.request.session.get(self.COOLDOWN_KEY, 0)
+        if time.time() - last < RESEND_COOLDOWN_SECONDS:
+            # Don't send again yet, but don't say so: same page as usual.
+            return redirect(self.success_url)
+        self.request.session[self.COOLDOWN_KEY] = time.time()
+        return super().form_valid(form)
 
 
 def register(request):

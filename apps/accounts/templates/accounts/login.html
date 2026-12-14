@@ -30,6 +30,7 @@
         <label class="authbox__check">
           <input type="checkbox" name="remember" value="1"> Remember for 30 days
         </label>
+        <a class="authbox__forgot" href="{% url 'accounts:password_reset' %}">Forgot password?</a>
       </div>
 
       <button class="authbox__btn" type="submit">Log in</button>

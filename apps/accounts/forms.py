@@ -1,4 +1,9 @@
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordResetForm,
+    SetPasswordForm,
+    UserCreationForm,
+)
 from django.core.exceptions import ValidationError
 
 from .models import CustomUser
@@ -84,6 +89,43 @@ class RegisterForm(UserCreationForm):
         user.role = CustomUser.Role.CUSTOMER
         user.is_staff = False
         user.is_superuser = False
+        if commit:
+            user.save()
+        return user
+
+
+class ResetRequestForm(PasswordResetForm):
+    """Ask for the email address to send a reset link to."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].label = "Email address"
+        self.fields["email"].widget.attrs.update({
+            "placeholder": "Email address",
+            "autocomplete": "email",
+        })
+
+
+class NewPasswordForm(SetPasswordForm):
+    """Choose a new password from the emailed link."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        placeholders = {
+            "new_password1": "New password",
+            "new_password2": "Confirm new password",
+        }
+        for name, text in placeholders.items():
+            self.fields[name].widget.attrs.update({
+                "placeholder": text,
+                "autocomplete": "new-password",
+            })
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        # The link reached their inbox, so the address is confirmed too.
+        # Otherwise an unconfirmed user would reset and still be locked out.
+        user.email_verified = True
         if commit:
             user.save()
         return user

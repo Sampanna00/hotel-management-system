@@ -1,9 +1,12 @@
 
+import re
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -207,3 +210,95 @@ class VerificationStatusTests(TestCase):
         self.assertRedirects(response, reverse("accounts:login"))
         self.user.refresh_from_db()
         self.assertTrue(self.user.email_verified)
+
+
+class PasswordResetTests(TestCase):
+    """
+    "Forgot password?": request a link, follow it, choose a new password.
+    """
+
+    def setUp(self):
+        suffix = uuid4().hex[:8]
+        self.user = get_user_model().objects.create_user(
+            username=f"forgetful_{suffix}",
+            email=f"forgetful_{suffix}@example.com",
+            password="OldPassword123!xyz",
+        )
+        self.request_url = reverse("accounts:password_reset")
+
+    def request_link(self, email=None):
+        return self.client.post(self.request_url, {"email": email or self.user.email})
+
+    def emailed_link(self):
+        match = re.search(r"https?://\S+", mail.outbox[-1].body)
+        return urlparse(match.group(0)).path
+
+    def test_login_page_links_to_forgot_password(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertContains(response, self.request_url)
+
+    def test_known_email_gets_a_link(self):
+        response = self.request_link()
+        self.assertRedirects(response, reverse("accounts:password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertIn("/accounts/password-reset/", mail.outbox[0].body)
+
+    def test_unknown_email_looks_the_same_but_sends_nothing(self):
+        response = self.request_link("nobody-here@example.com")
+        self.assertRedirects(response, reverse("accounts:password_reset_done"))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_second_request_within_a_minute_is_not_sent(self):
+        self.request_link()
+        response = self.request_link()
+        self.assertRedirects(response, reverse("accounts:password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_link_sets_new_password_and_confirms_email(self):
+        self.request_link()
+        # Django swaps the token for a session marker, then shows the form.
+        response = self.client.get(self.emailed_link(), follow=True)
+        self.assertContains(response, "Choose a new password")
+        form_url = response.redirect_chain[-1][0]
+
+        response = self.client.post(form_url, {
+            "new_password1": "BrandNewPassword456!",
+            "new_password2": "BrandNewPassword456!",
+        })
+        self.assertRedirects(response, reverse("accounts:password_reset_complete"))
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("BrandNewPassword456!"))
+        self.assertTrue(self.user.email_verified)
+
+        # Now they can log in.
+        response = self.client.post(reverse("accounts:login"), {
+            "username": self.user.email,
+            "password": "BrandNewPassword456!",
+        })
+        self.assertEqual(response.status_code, 302)
+
+    def test_link_works_only_once(self):
+        self.request_link()
+        link = self.emailed_link()
+        response = self.client.get(link, follow=True)
+        self.client.post(response.redirect_chain[-1][0], {
+            "new_password1": "BrandNewPassword456!",
+            "new_password2": "BrandNewPassword456!",
+        })
+
+        self.client.logout()
+        response = self.client.get(link, follow=True)
+        self.assertContains(response, "Link not valid")
+
+    def test_mismatched_passwords_are_rejected(self):
+        self.request_link()
+        response = self.client.get(self.emailed_link(), follow=True)
+        response = self.client.post(response.redirect_chain[-1][0], {
+            "new_password1": "BrandNewPassword456!",
+            "new_password2": "SomethingElse789!",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("OldPassword123!xyz"))
