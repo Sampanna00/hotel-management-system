@@ -40,12 +40,12 @@
 
         <div class="dishrow__side">
           <span class="dishrow__price mono">Rs. {{ item.price|floatformat:"0g" }}</span>
-          <form method="post" action="{% url 'restaurant:cart_add' %}">
+          <form method="post" action="{% url 'restaurant:cart_add' %}" data-cart-add>
             {% csrf_token %}
             <input type="hidden" name="item" value="{{ item.pk }}">
             <input type="hidden" name="next" value="{{ request.path }}#dish-{{ item.pk }}">
             <button class="dishrow__add mono" type="submit" aria-label="Add {{ item.name }} to your order">
-              + Add{% if item.in_cart %} <span class="dishrow__count">{{ item.in_cart }} in order</span>{% endif %}
+              <span data-label>+ Add</span><span class="dishrow__count" data-in-cart{% if not item.in_cart %} hidden{% endif %}>{{ item.in_cart }} in order</span>
             </button>
           </form>
         </div>
@@ -60,19 +60,82 @@
 <p class="menupage__empty">The menu is being prepared. Please check back soon.</p>
 {% endif %}
 
-{% if cart_lines %}
-<aside class="orderbar" aria-label="Your order">
+<aside class="orderbar" aria-label="Your order" data-orderbar{% if not cart_lines %} hidden{% endif %}>
   <p class="orderbar__sum">
     <span class="mono">Your order</span>
-    {{ cart_count }} dish{{ cart_count|pluralize:"es" }} · Rs. {{ cart_subtotal|floatformat:"0g" }}
+    <span data-cart-dishes>{{ cart_count }} dish{{ cart_count|pluralize:"es" }}</span>
+    · Rs. <span data-cart-subtotal>{{ cart_subtotal|floatformat:"0g" }}</span>
   </p>
   <a class="btn btn--rust" href="{% url 'restaurant:cart' %}">View order <span aria-hidden="true">→</span></a>
 </aside>
-{% endif %}
+<p class="sr-only" role="status" aria-live="polite" data-cart-status></p>
 
 <section class="menucta">
   <p class="menucta__line">Hungry? <em>Come and sit down.</em></p>
   <a class="btn btn--rust" href="{% url 'restaurant:book_table' %}">Book a table <span aria-hidden="true">→</span></a>
 </section>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Add dishes without reloading the page. If anything goes wrong,
+  // the form is sent the normal way instead.
+  (function () {
+    const forms = document.querySelectorAll("form[data-cart-add]");
+    const bar = document.querySelector("[data-orderbar]");
+    const status = document.querySelector("[data-cart-status]");
+
+    function showTotals(data) {
+      if (bar) {
+        bar.hidden = data.count === 0;
+        bar.querySelector("[data-cart-dishes]").textContent =
+          data.count + (data.count === 1 ? " dish" : " dishes");
+        bar.querySelector("[data-cart-subtotal]").textContent = data.subtotal;
+      }
+      const link = document.querySelector("[data-cart-link]");
+      if (link) {
+        link.hidden = data.count === 0;
+        link.querySelector("[data-cart-count]").textContent = data.count;
+      }
+    }
+
+    forms.forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = form.querySelector("button");
+        const label = button.querySelector("[data-label]");
+        const inCart = button.querySelector("[data-in-cart]");
+        if (button.disabled) return;
+        button.disabled = true;
+
+        let data;
+        try {
+          const response = await fetch(form.action, {
+            method: "POST",
+            body: new FormData(form),
+            headers: { Accept: "application/json" },
+            credentials: "same-origin",
+          });
+          if (!response.ok) throw new Error(response.status);
+          data = await response.json();
+        } catch (error) {
+          form.submit();  // fall back to the normal page load
+          return;
+        }
+
+        inCart.textContent = data.in_cart + " in order";
+        inCart.hidden = data.in_cart === 0;
+        showTotals(data);
+        if (status) status.textContent = data.message;
+
+        label.textContent = data.added ? "Added ✓" : "Max reached";
+        setTimeout(() => {
+          label.textContent = "+ Add";
+          button.disabled = false;
+        }, 900);
+      });
+    });
+  })();
+</script>
 {% endblock %}

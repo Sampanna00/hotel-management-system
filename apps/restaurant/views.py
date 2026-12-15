@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -212,8 +213,16 @@ def _back(request, fallback):
     return redirect(fallback)
 
 
+def _wants_json(request):
+    return "application/json" in request.headers.get("Accept", "")
+
+
 @require_POST
 def cart_add(request):
+    """
+    Add a dish. The menu page's script asks for JSON and updates the
+    page in place; without JavaScript this redirects back instead.
+    """
     item = get_object_or_404(
         MenuItem,
         pk=_quantity(request.POST.get("item"), 0),
@@ -221,18 +230,50 @@ def cart_add(request):
         category__is_active=True,
     )
     cart = Cart(request)
-    if cart.quantity_of(item.pk) >= MAX_QUANTITY:
-        messages.info(request, f"You can order up to {MAX_QUANTITY} of one dish online.")
-    else:
+    added = cart.quantity_of(item.pk) < MAX_QUANTITY
+    if added:
         cart.add(item.pk, max(1, _quantity(request.POST.get("quantity"), 1)))
-        messages.success(request, f"Added {item.name} to your order.")
+        message = f"Added {item.name} to your order."
+    else:
+        message = f"You can order up to {MAX_QUANTITY} of one dish online."
+
+    if _wants_json(request):
+        lines, _ = cart.lines()
+        return JsonResponse({
+            "added": added,
+            "message": message,
+            "in_cart": cart.quantity_of(item.pk),
+            "count": cart.count,
+            "subtotal": f"{Cart.subtotal(lines):,.0f}",
+        })
+
+    if added:
+        messages.success(request, message)
+    else:
+        messages.info(request, message)
     return _back(request, "restaurant:menu")
 
 
 @require_POST
 def cart_update(request):
+    """
+    Change a dish's quantity (0 removes it). The cart page's script
+    asks for JSON and updates the page in place.
+    """
     item_id = _quantity(request.POST.get("item"), 0)
-    Cart(request).set(item_id, _quantity(request.POST.get("quantity"), 0))
+    cart = Cart(request)
+    cart.set(item_id, _quantity(request.POST.get("quantity"), 0))
+
+    if _wants_json(request):
+        lines, _ = cart.lines()
+        line = next((l for l in lines if l.item.pk == item_id), None)
+        return JsonResponse({
+            "quantity": line.quantity if line else 0,
+            "line_total": f"{line.total:,.0f}" if line else "0",
+            "max_quantity": MAX_QUANTITY,
+            "count": cart.count,
+            "subtotal": f"{Cart.subtotal(lines):,.0f}",
+        })
     return _back(request, "restaurant:cart")
 
 

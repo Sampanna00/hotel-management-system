@@ -513,6 +513,8 @@ body.page-auth main{padding-top:0}
   color:inherit;white-space:nowrap;transition:background .2s,color .2s}
 .dishrow__add:hover{background:var(--ink);color:var(--paper)}
 .dishrow__count{opacity:.65;margin-left:.3rem}
+.dishrow__add:disabled{cursor:default}
+.orderbar[hidden],.nav__links a[hidden],.dishrow__count[hidden]{display:none}
 .dishrow:target{background:rgba(194,154,82,.12)}
 
 .orderbar{position:sticky;bottom:1rem;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:1.5rem;

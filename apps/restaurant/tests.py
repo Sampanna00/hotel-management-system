@@ -789,7 +789,55 @@ class FoodOrderingTests(TestCase):
 
         menu = self.client.get(reverse("restaurant:menu"))
         self.assertContains(menu, "3 in order")
-        self.assertContains(menu, "Your order (4)")  # nav link
+        self.assertContains(menu, "<span data-cart-count>4</span>")  # nav link
+
+    def test_add_from_the_page_script_gets_json(self):
+        response = self.client.post(
+            reverse("restaurant:cart_add"),
+            {"item": self.momo.pk},
+            HTTP_ACCEPT="application/json",
+        )
+        self.client.post(
+            reverse("restaurant:cart_add"),
+            {"item": self.tea.pk},
+            HTTP_ACCEPT="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "added": True,
+            "message": "Added Momo to your order.",
+            "in_cart": 1,
+            "count": 1,
+            "subtotal": "250",
+        })
+        # No leftover "Added" message on the next page load.
+        menu = self.client.get(reverse("restaurant:menu"))
+        self.assertNotContains(menu, "to your order.")
+        self.assertContains(menu, "<span data-cart-count>2</span>")
+
+    def test_add_without_javascript_still_reloads(self):
+        response = self.client.post(
+            reverse("restaurant:cart_add"),
+            {"item": self.momo.pk, "next": "/menu/#dish-1"},
+        )
+        self.assertRedirects(response, "/menu/#dish-1", fetch_redirect_response=False)
+        menu = self.client.get(reverse("restaurant:menu"))
+        self.assertContains(menu, "Added Momo to your order.")
+
+    def test_cart_page_script_gets_json_when_changing_quantity(self):
+        self.add(self.momo, 2)
+        self.add(self.tea)
+        url = reverse("restaurant:cart_update")
+
+        response = self.client.post(url, {"item": self.momo.pk, "quantity": 3}, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.json(), {
+            "quantity": 3, "line_total": "750", "max_quantity": 20, "count": 4, "subtotal": "830",
+        })
+
+        response = self.client.post(url, {"item": self.tea.pk, "quantity": 0}, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.json()["quantity"], 0)
+        self.assertEqual(response.json()["count"], 3)
+        self.assertEqual(self.client.session["cart"], {str(self.momo.pk): 3})
 
     def test_unavailable_dish_cannot_be_added(self):
         response = self.add(self.sold_out)

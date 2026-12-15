@@ -16,26 +16,26 @@
   <div class="book__form">
     <ul class="cartlist">
       {% for line in lines %}
-      <li class="cartline">
+      <li class="cartline" data-line>
         <div class="cartline__name">
           <h2>{{ line.item.name }}</h2>
           <p class="mono">Rs. {{ line.item.price|floatformat:"0g" }} each</p>
         </div>
 
-        <form class="cartline__qty" method="post" action="{% url 'restaurant:cart_update' %}">
+        <form class="cartline__qty" method="post" action="{% url 'restaurant:cart_update' %}" data-cart-update>
           {% csrf_token %}
           <input type="hidden" name="item" value="{{ line.item.pk }}">
-          <button type="submit" name="quantity" value="{{ line.quantity|add:'-1' }}"
+          <button type="submit" name="quantity" value="{{ line.quantity|add:'-1' }}" data-less
                   aria-label="One less {{ line.item.name }}">−</button>
-          <span aria-live="polite" aria-label="Quantity">{{ line.quantity }}</span>
-          <button type="submit" name="quantity" value="{{ line.quantity|add:'1' }}"
+          <span aria-live="polite" aria-label="Quantity" data-qty>{{ line.quantity }}</span>
+          <button type="submit" name="quantity" value="{{ line.quantity|add:'1' }}" data-more
                   aria-label="One more {{ line.item.name }}"
                   {% if line.quantity >= max_quantity %}disabled{% endif %}>+</button>
         </form>
 
-        <p class="cartline__total">Rs. {{ line.total|floatformat:"0g" }}</p>
+        <p class="cartline__total">Rs. <span data-line-total>{{ line.total|floatformat:"0g" }}</span></p>
 
-        <form method="post" action="{% url 'restaurant:cart_update' %}">
+        <form method="post" action="{% url 'restaurant:cart_update' %}" data-cart-update>
           {% csrf_token %}
           <input type="hidden" name="item" value="{{ line.item.pk }}">
           <input type="hidden" name="quantity" value="0">
@@ -50,8 +50,8 @@
   <aside class="sumcard" aria-label="Order total">
     <h2 class="sumcard__name">Summary</h2>
     <dl class="sumcard__rows">
-      <div><dt class="mono">Dishes</dt><dd>{{ cart_count }}</dd></div>
-      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>Rs. {{ subtotal|floatformat:"0g" }}</dd></div>
+      <div><dt class="mono">Dishes</dt><dd data-cart-dishes>{{ cart_count }}</dd></div>
+      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>Rs. <span data-cart-subtotal>{{ subtotal|floatformat:"0g" }}</span></dd></div>
     </dl>
     <p class="book__fine mono">Delivery fee, if any, is added at checkout.</p>
     <a class="slip__go" href="{% url 'restaurant:checkout' %}">Checkout <span aria-hidden="true">→</span></a>
@@ -64,4 +64,66 @@
 </section>
 {% endif %}
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Change quantities without reloading the page. If anything goes
+  // wrong, the form is sent the normal way instead.
+  (function () {
+    document.querySelectorAll("form[data-cart-update]").forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const line = form.closest("[data-line]");
+        const buttons = line.querySelectorAll("button");
+        if (form.dataset.busy) return;
+        form.dataset.busy = "1";
+        buttons.forEach((b) => (b.disabled = true));
+
+        // The clicked button carries the new quantity.
+        const body = new FormData(form);
+        if (event.submitter && event.submitter.name) {
+          body.set(event.submitter.name, event.submitter.value);
+        }
+
+        let data;
+        try {
+          const response = await fetch(form.action, {
+            method: "POST",
+            body: body,
+            headers: { Accept: "application/json" },
+            credentials: "same-origin",
+          });
+          if (!response.ok) throw new Error(response.status);
+          data = await response.json();
+        } catch (error) {
+          form.submit();  // fall back to the normal page load
+          return;
+        }
+
+        if (data.count === 0) {
+          location.reload();  // show the "empty order" page
+          return;
+        }
+
+        if (data.quantity === 0) {
+          line.remove();
+        } else {
+          line.querySelector("[data-qty]").textContent = data.quantity;
+          line.querySelector("[data-line-total]").textContent = data.line_total;
+          line.querySelector("[data-less]").value = data.quantity - 1;
+          line.querySelector("[data-more]").value = data.quantity + 1;
+          buttons.forEach((b) => (b.disabled = false));
+          line.querySelector("[data-more]").disabled = data.quantity >= data.max_quantity;
+          delete form.dataset.busy;
+        }
+
+        document.querySelector("[data-cart-dishes]").textContent = data.count;
+        document.querySelector("[data-cart-subtotal]").textContent = data.subtotal;
+        const link = document.querySelector("[data-cart-link]");
+        if (link) link.querySelector("[data-cart-count]").textContent = data.count;
+      });
+    });
+  })();
+</script>
 {% endblock %}
