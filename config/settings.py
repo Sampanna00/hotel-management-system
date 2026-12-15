@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 #
 from pathlib import Path
 import os
+import sys
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -168,6 +169,40 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_URL = "media/"
 
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Uploaded photos (rooms, dishes) go to Supabase Storage when its keys are in
+# .env, so every machine and the live site see the same files. Without them,
+# uploads stay in the local media/ folder. Tests always use the local folder,
+# so they never write into the real bucket.
+SUPABASE_PROJECT_REF = os.getenv("SUPABASE_PROJECT_REF", "")
+SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "")
+RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
+USE_SUPABASE_STORAGE = bool(
+    SUPABASE_PROJECT_REF and SUPABASE_STORAGE_BUCKET and not RUNNING_TESTS
+)
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+if USE_SUPABASE_STORAGE:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": SUPABASE_STORAGE_BUCKET,
+            "endpoint_url": f"https://{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/s3",
+            "region_name": os.getenv("SUPABASE_STORAGE_REGION", "eu-west-1"),
+            "access_key": os.getenv("SUPABASE_S3_ACCESS_KEY_ID"),
+            "secret_key": os.getenv("SUPABASE_S3_SECRET_ACCESS_KEY"),
+            # The bucket is public, so photos load from plain links with no
+            # signature, served straight by Supabase.
+            "custom_domain": f"{SUPABASE_PROJECT_REF}.supabase.co/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}",
+            "querystring_auth": False,
+            "file_overwrite": False,
+            "addressing_style": "path",
+        },
+    }
 
 AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailOrUsernameBackend"]
 

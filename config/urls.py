@@ -15,8 +15,9 @@ urlpatterns = [
 ]
 
 
-# Serve uploaded media files during development
-if settings.DEBUG:
+# Serve uploaded media files during development (only when they are stored
+# in the local media/ folder rather than Supabase Storage)
+if settings.DEBUG and not settings.USE_SUPABASE_STORAGE:
     urlpatterns += static(
         settings.MEDIA_URL,
         document_root=settings.MEDIA_ROOT

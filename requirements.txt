@@ -4,3 +4,5 @@ pillow==13.0.0
 sqlparse==0.6.1
 psycopg[binary]==3.3.10
 python-dotenv==1.2.4
+django-storages[s3]==1.14.6
+boto3==1.45.0

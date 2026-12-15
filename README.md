@@ -41,6 +41,23 @@ Currently under development.
 
    python manage.py runserver
 
+## Photo storage
+
+Room and dish photos are stored in Supabase Storage, so everyone sees the same
+photos. Without the `SUPABASE_*` values in `.env`, uploads are saved in the
+local `media/` folder instead, and only you will see them.
+
+One-time setup in the Supabase dashboard:
+
+1. Storage > New bucket: name it `media` and tick **Public bucket**.
+2. Storage > S3 Configuration > Access keys > New access key.
+3. Put the project ref (from `https://<ref>.supabase.co`) and the two keys in
+   `.env` (see `.env.example`).
+
+Then copy any photos you have locally into the bucket:
+
+   python manage.py upload_media
+
 ## Security
 
 Never commit your .env file or database credentials.
