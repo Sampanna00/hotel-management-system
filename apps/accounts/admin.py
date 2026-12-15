@@ -10,6 +10,9 @@ class CustomUserAdmin(RoleBasedAdminMixin, UserAdmin):
 
     allowed_roles = ()
 
+    # Set automatically from the role when the user is saved.
+    readonly_fields = ("is_staff",)
+
     list_display = (
         "username",
         "email",

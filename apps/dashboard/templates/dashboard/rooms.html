@@ -1,0 +1,64 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Rooms · Staff · ABC Hotel{% endblock %}
+
+{% block board %}
+<div class="dash__row">
+  <h1 class="dash__title">The <em>rooms.</em></h1>
+  <div class="dash__actions">
+    <a class="dash__btn mono" href="{% url 'dashboard:room_add' %}">+ Add room</a>
+    <a class="dash__btn dash__btn--quiet mono" href="{% url 'dashboard:room_type_add' %}">+ Add room type</a>
+  </div>
+</div>
+<p class="dash__sub mono">Rooms under maintenance, and room types that aren't bookable, are hidden from guests.</p>
+
+<section class="dash__section">
+  <h2 class="dash__title dash__title--sm">Rooms <span class="mono dash__count">{{ rooms|length }}</span></h2>
+  {% if rooms %}
+  <table class="dash__table">
+    <thead class="mono"><tr><th>Room</th><th>Type</th><th>Floor</th><th>Per night</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for room in rooms %}
+      <tr>
+        <td>
+          <div class="dash__dish">
+            {% if room.image %}<img class="dash__thumb dash__thumb--sm" src="{{ room.image.url }}" alt="">{% endif %}
+            <b>{{ room.room_number }}</b>
+          </div>
+        </td>
+        <td>{{ room.room_type.name }}</td>
+        <td>{{ room.floor|default:"—" }}</td>
+        <td>Rs. {{ room.price_per_night|floatformat:"0g" }}</td>
+        <td><span class="status status--{% if room.status == 'AVAILABLE' %}confirmed{% elif room.status == 'OCCUPIED' %}checked_in{% else %}cancelled{% endif %} mono">{{ room.get_status_display }}</span></td>
+        <td><a class="dash__btn mono" href="{% url 'dashboard:room_edit' room.pk %}">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">No rooms yet. Add a room type first, then rooms.</p>
+  {% endif %}
+</section>
+
+<section class="dash__section">
+  <h2 class="dash__title dash__title--sm">Room types <span class="mono dash__count">{{ room_types|length }}</span></h2>
+  {% if room_types %}
+  <table class="dash__table">
+    <thead class="mono"><tr><th>Type</th><th>Sleeps</th><th>Rooms</th><th>Online</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for t in room_types %}
+      <tr>
+        <td><b>{{ t.name }}</b>{% if t.amenities %}<br><span class="mono">{{ t.amenities|truncatechars:60 }}</span>{% endif %}</td>
+        <td>{{ t.max_occupancy }}</td>
+        <td>{{ t.room_count }}</td>
+        <td>{% if t.is_active %}<span class="status status--confirmed mono">Bookable</span>{% else %}<span class="status status--cancelled mono">Hidden</span>{% endif %}</td>
+        <td><a class="dash__btn mono" href="{% url 'dashboard:room_type_edit' t.pk %}">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">No room types yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

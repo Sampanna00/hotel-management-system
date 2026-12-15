@@ -1,0 +1,41 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}{{ title }} · Staff · ABC Hotel{% endblock %}
+
+{% block board %}
+<p class="mono label"><a class="link" href="{{ back_url }}">← Back</a></p>
+<h1 class="dash__title">{{ title }}</h1>
+
+<form class="book__form dash__form" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="book__err" role="alert">
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="book__grid">
+    {% for field in form %}
+    {% if field.widget_type == "checkbox" %}
+    <div class="f f--full">
+      <label class="dash__check">{{ field }} {{ field.label }}</label>
+      {% for e in field.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+    </div>
+    {% else %}
+    <div class="f{% if field.widget_type == 'textarea' or field.widget_type == 'clearablefile' %} f--full{% endif %}">
+      <label class="mono" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.widget_type == "clearablefile" and field.value %}
+      <img class="dash__thumb" src="{{ field.value.url }}" alt="Current photo">
+      {% endif %}
+      {{ field }}
+      {% if field.help_text and field.widget_type != "clearablefile" %}<p class="dash__help">{{ field.help_text }}</p>{% endif %}
+      {% for e in field.errors %}<p class="f__err" role="alert">{{ e }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <button class="slip__go" type="submit">Save <span aria-hidden="true">→</span></button>
+</form>
+{% endblock %}

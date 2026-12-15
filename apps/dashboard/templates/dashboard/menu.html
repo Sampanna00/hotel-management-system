@@ -1,0 +1,67 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Menu · Staff · ABC Hotel{% endblock %}
+
+{% block board %}
+<div class="dash__row">
+  <h1 class="dash__title">The <em>menu.</em></h1>
+  <div class="dash__actions">
+    <a class="dash__btn mono" href="{% url 'dashboard:menu_item_add' %}">+ Add dish</a>
+    <a class="dash__btn dash__btn--quiet mono" href="{% url 'dashboard:category_add' %}">+ Add category</a>
+  </div>
+</div>
+<p class="dash__sub mono">Sold-out dishes and hidden categories don't show on the public menu.</p>
+
+{% for cat in categories %}
+<section class="dash__section">
+  <div class="dash__row">
+    <h2 class="dash__title dash__title--sm">
+      {{ cat.name }}
+      {% if not cat.is_active %}<span class="status status--cancelled mono">Hidden</span>{% endif %}
+    </h2>
+    <div class="dash__actions">
+      <a class="link mono" href="{% url 'dashboard:category_edit' cat.pk %}">Edit category</a>
+      <a class="link mono" href="{% url 'dashboard:menu_item_add' %}?category={{ cat.pk }}">+ Dish here</a>
+    </div>
+  </div>
+
+  {% if cat.menu_items.all %}
+  <table class="dash__table">
+    <thead class="mono"><tr><th>Dish</th><th>Price</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for item in cat.menu_items.all %}
+      <tr id="item-{{ item.pk }}">
+        <td>
+          <div class="dash__dish">
+            {% if item.image %}<img class="dash__thumb dash__thumb--sm" src="{{ item.image.url }}" alt="">{% endif %}
+            <span><b>{{ item.name }}</b>{% if item.description %}<br><span class="mono">{{ item.description|truncatechars:70 }}</span>{% endif %}</span>
+          </div>
+        </td>
+        <td>Rs. {{ item.price|floatformat:"0g" }}</td>
+        <td>
+          {% if item.is_available %}<span class="status status--confirmed mono">Available</span>
+          {% else %}<span class="status status--cancelled mono">Sold out</span>{% endif %}
+        </td>
+        <td>
+          <div class="dash__actions">
+            <form method="post" action="{% url 'dashboard:menu_item_toggle' item.pk %}">
+              {% csrf_token %}
+              <button class="dash__btn dash__btn--quiet mono" type="submit">
+                {% if item.is_available %}Mark sold out{% else %}Back on menu{% endif %}
+              </button>
+            </form>
+            <a class="dash__btn mono" href="{% url 'dashboard:menu_item_edit' item.pk %}">Edit</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">No dishes in this category yet.</p>
+  {% endif %}
+</section>
+{% empty %}
+<p class="board__empty">No categories yet. Add one, then add dishes to it.</p>
+{% endfor %}
+{% endblock %}

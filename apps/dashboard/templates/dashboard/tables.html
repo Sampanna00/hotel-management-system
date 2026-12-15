@@ -1,0 +1,101 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Table bookings · Staff · ABC Hotel{% endblock %}
+{% block extra_head %}
+{# New bookings can come in while the page is open. #}
+<meta http-equiv="refresh" content="60">
+{% endblock %}
+
+{% block board %}
+<h1 class="dash__title">Table <em>bookings.</em></h1>
+
+<section class="dash__section dash__section--first" aria-labelledby="waiting-head">
+  <h2 id="waiting-head" class="dash__title dash__title--sm">Waiting for a reply <span class="mono dash__count">{{ waiting|length }}</span></h2>
+  {% if waiting %}
+  <table class="dash__table">
+    <thead class="mono">
+      <tr><th>Date</th><th>Time</th><th>Guest</th><th>Party</th><th>Notes</th><th><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for b in waiting %}
+      <tr>
+        <td><a class="link" href="?date={{ b.date|date:'Y-m-d' }}">{{ b.date|date:"D j M" }}</a></td>
+        <td>{{ b.time|time:"H:i" }}</td>
+        <td>{{ b.name }}<br><a class="mono" href="tel:{{ b.phone }}">{{ b.phone }}</a></td>
+        <td>{{ b.guests }}</td>
+        <td>{{ b.notes|default:"—" }}</td>
+        <td>
+          {% url 'dashboard:table_status' b.booking_number as action_url %}
+          {% include "dashboard/includes/actions.html" with url=action_url current=b.status actions=b.actions %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">No bookings waiting. New requests for any date show up here.</p>
+  {% endif %}
+</section>
+
+<section class="dash__section" aria-labelledby="upcoming-head">
+  <div class="dash__row">
+    <h2 id="upcoming-head" class="dash__title dash__title--sm">Next 14 days</h2>
+    <form class="dash__jump mono" method="get">
+      <label for="jump-date">Go to date</label>
+      <input id="jump-date" type="date" name="date" value="{{ day|date:'Y-m-d' }}">
+      <button class="dash__btn mono" type="submit">Show</button>
+    </form>
+  </div>
+  <ol class="daystrip">
+    {% for d in upcoming %}
+    <li>
+      <a class="daystrip__day{% if d.date == day %} is-picked{% endif %}{% if not d.count %} is-empty{% endif %}"
+         href="?date={{ d.date|date:'Y-m-d' }}"{% if d.date == day %} aria-current="date"{% endif %}>
+        <span class="mono">{% if d.date == today %}Today{% else %}{{ d.date|date:"D" }}{% endif %}</span>
+        <b>{{ d.date|date:"j M" }}</b>
+        <span>{% if d.count %}{{ d.count }} booking{{ d.count|pluralize }} · {{ d.seats }} seat{{ d.seats|pluralize }}{% else %}No bookings{% endif %}</span>
+        {% if d.waiting %}<span class="daystrip__waiting mono">{{ d.waiting }} waiting</span>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="dash__section" aria-labelledby="tables-head">
+  <div class="dash__row">
+    <h2 id="tables-head" class="dash__title dash__title--sm">{% if day == today %}Today, {% endif %}{{ day|date:"l j F" }}</h2>
+    <nav class="dash__days mono" aria-label="Pick a day">
+      <a href="?date={{ prev_day|date:'Y-m-d' }}">← {{ prev_day|date:"j M" }}</a>
+      {% if day != today %}<a href="?">Today</a>{% endif %}
+      <a href="?date={{ next_day|date:'Y-m-d' }}">{{ next_day|date:"j M" }} →</a>
+    </nav>
+  </div>
+  <p class="dash__sub mono">{{ seats_booked }} seat{{ seats_booked|pluralize }} booked</p>
+
+  {% if bookings %}
+  <table class="dash__table">
+    <thead class="mono">
+      <tr><th>Time</th><th>Guest</th><th>Party</th><th>Table</th><th>Notes</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td>{{ b.time|time:"H:i" }}</td>
+        <td>{{ b.name }}<br><a class="mono" href="tel:{{ b.phone }}">{{ b.phone }}</a></td>
+        <td>{{ b.guests }}</td>
+        <td>{% if b.table %}{{ b.table.table_number }}{% elif user.is_superuser or user.role == "ADMIN" %}<a class="link" href="{% url 'admin:restaurant_tablereservation_change' b.pk %}">Assign</a>{% else %}—{% endif %}</td>
+        <td>{{ b.notes|default:"—" }}</td>
+        <td><span class="status status--{{ b.status|lower }} mono">{{ b.get_status_display }}</span></td>
+        <td>
+          {% url 'dashboard:table_status' b.booking_number as action_url %}
+          {% include "dashboard/includes/actions.html" with url=action_url current=b.status actions=b.actions %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">No table bookings for this day.</p>
+  {% endif %}
+</section>
+{% endblock %}

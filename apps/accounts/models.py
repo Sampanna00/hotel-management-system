@@ -93,6 +93,10 @@ class CustomUser(AbstractUser):
         if self.is_superuser:
             self.role = self.Role.ADMIN
 
+        # Staff status follows the role: staff can open the Django admin
+        # (each page there still checks the role), customers can't.
+        self.is_staff = self.is_superuser or self.role != self.Role.CUSTOMER
+
         if self.is_superuser or self.is_staff or self.role != self.Role.CUSTOMER:
             self.email_verified = True
 

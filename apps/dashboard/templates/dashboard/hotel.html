@@ -1,6 +1,10 @@
 {% extends "dashboard/base_dashboard.html" %}
 
 {% block title %}Hotel · Staff · ABC Hotel{% endblock %}
+{% block extra_head %}
+{# Keep the counts and new requests current. #}
+<meta http-equiv="refresh" content="60">
+{% endblock %}
 
 {% block board %}
 <h1 class="dash__title">Front <em>desk.</em></h1>

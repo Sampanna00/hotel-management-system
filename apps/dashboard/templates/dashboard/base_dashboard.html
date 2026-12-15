@@ -8,15 +8,20 @@
   <header class="dash__head">
     <p class="mono label">Staff · {{ today|date:"l, j F Y" }}</p>
     <nav class="dash__tabs mono" aria-label="Staff boards">
+      {% with here=request.resolver_match.url_name %}
       {% if staff_restaurant %}
-      <a href="{% url 'dashboard:restaurant' %}"{% if request.resolver_match.url_name == "restaurant" %} aria-current="page"{% endif %}>Restaurant</a>
+      <a href="{% url 'dashboard:restaurant' %}"{% if here == "restaurant" %} aria-current="page"{% endif %}>Food orders{% if tab_counts.orders %} <span class="dash__badge" title="New orders">{{ tab_counts.orders }}<span class="sr-only"> new</span></span>{% endif %}</a>
+      <a href="{% url 'dashboard:tables' %}"{% if here == "tables" %} aria-current="page"{% endif %}>Table bookings{% if tab_counts.tables %} <span class="dash__badge" title="Waiting for a reply">{{ tab_counts.tables }}<span class="sr-only"> waiting</span></span>{% endif %}</a>
+      <a href="{% url 'dashboard:menu' %}"{% if here == "menu" or here == "menu_item_add" or here == "menu_item_edit" or here == "category_add" or here == "category_edit" %} aria-current="page"{% endif %}>Menu</a>
       {% endif %}
       {% if staff_hotel %}
-      <a href="{% url 'dashboard:hotel' %}"{% if request.resolver_match.url_name == "hotel" %} aria-current="page"{% endif %}>Hotel</a>
+      <a href="{% url 'dashboard:hotel' %}"{% if here == "hotel" %} aria-current="page"{% endif %}>Front desk{% if tab_counts.rooms %} <span class="dash__badge" title="Room bookings waiting for a reply">{{ tab_counts.rooms }}<span class="sr-only"> waiting</span></span>{% endif %}</a>
+      <a href="{% url 'dashboard:rooms' %}"{% if here == "rooms" or here == "room_add" or here == "room_edit" or here == "room_type_add" or here == "room_type_edit" %} aria-current="page"{% endif %}>Rooms</a>
       {% endif %}
       {% if user.is_superuser or user.role == "ADMIN" %}
       <a href="{% url 'admin:index' %}">Admin site</a>
       {% endif %}
+      {% endwith %}
     </nav>
   </header>
 

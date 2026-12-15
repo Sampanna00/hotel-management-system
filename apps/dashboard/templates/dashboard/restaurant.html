@@ -50,42 +50,4 @@
   {% endfor %}
 </div>
 
-<section class="dash__section" aria-labelledby="tables-head">
-  <div class="dash__row">
-    <h2 id="tables-head" class="dash__title dash__title--sm">Table <em>bookings.</em></h2>
-    <nav class="dash__days mono" aria-label="Pick a day">
-      <a href="?date={{ prev_day|date:'Y-m-d' }}">← {{ prev_day|date:"j M" }}</a>
-      {% if day != today %}<a href="?">Today</a>{% endif %}
-      <strong>{{ day|date:"D j M" }}</strong>
-      <a href="?date={{ next_day|date:'Y-m-d' }}">{{ next_day|date:"j M" }} →</a>
-    </nav>
-  </div>
-  <p class="dash__sub mono">{{ seats_booked }} seat{{ seats_booked|pluralize }} booked</p>
-
-  {% if bookings %}
-  <table class="dash__table">
-    <thead class="mono">
-      <tr><th>Time</th><th>Guest</th><th>Party</th><th>Table</th><th>Notes</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
-    </thead>
-    <tbody>
-      {% for b in bookings %}
-      <tr>
-        <td>{{ b.time|time:"H:i" }}</td>
-        <td>{{ b.name }}<br><a class="mono" href="tel:{{ b.phone }}">{{ b.phone }}</a></td>
-        <td>{{ b.guests }}</td>
-        <td>{% if b.table %}{{ b.table.table_number }}{% else %}<a class="link" href="{% url 'admin:restaurant_tablereservation_change' b.pk %}">Assign</a>{% endif %}</td>
-        <td>{{ b.notes|default:"—" }}</td>
-        <td><span class="status status--{{ b.status|lower }} mono">{{ b.get_status_display }}</span></td>
-        <td>
-          {% url 'dashboard:table_status' b.booking_number as action_url %}
-          {% include "dashboard/includes/actions.html" with url=action_url current=b.status actions=b.actions %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p class="board__empty">No table bookings for this day.</p>
-  {% endif %}
-</section>
 {% endblock %}

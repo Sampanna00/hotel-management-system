@@ -62,6 +62,7 @@ class AccessTests(DashboardTestCase):
         self.client.force_login(self.desk)
         self.assertRedirects(self.client.get(reverse("dashboard:index")), reverse("dashboard:hotel"))
         self.assertEqual(self.client.get(reverse("dashboard:restaurant")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("dashboard:tables")).status_code, 403)
 
     def test_admin_sees_both_boards(self):
         self.client.force_login(self.boss)
@@ -157,18 +158,110 @@ class RestaurantBoardTests(DashboardTestCase):
             customer=self.guest, name="Sita", phone="9800000000",
             date=tomorrow, time=datetime.time(19, 30), guests=4,
         )
-        today_page = self.client.get(reverse("dashboard:restaurant"))
-        self.assertNotContains(today_page, "Sita")
+        # Table bookings are not on the food orders page.
+        orders_page = self.client.get(reverse("dashboard:restaurant"), {"date": tomorrow.isoformat()})
+        self.assertNotContains(orders_page, "Sita")
 
-        page = self.client.get(reverse("dashboard:restaurant"), {"date": tomorrow.isoformat()})
+        url = reverse("dashboard:table_status", args=[booking.booking_number])
+        response = self.post_status(url, "CONFIRMED", "PENDING")
+        self.assertRedirects(response, reverse("dashboard:tables"))
+
+        # Once answered, it's listed only under its own day.
+        today_page = self.client.get(reverse("dashboard:tables"))
+        self.assertNotContains(today_page, "Sita")
+        page = self.client.get(reverse("dashboard:tables"), {"date": tomorrow.isoformat()})
         self.assertContains(page, "Sita")
         self.assertContains(page, "4 seats booked")
 
-        url = reverse("dashboard:table_status", args=[booking.booking_number])
-        self.post_status(url, "CONFIRMED", "PENDING")
         self.post_status(url, "SEATED", "CONFIRMED")
         booking.refresh_from_db()
         self.assertEqual(booking.status, TableReservation.Status.SEATED)
+
+
+class TableOverviewTests(DashboardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.cook)
+
+    def book(self, days_ahead, name, guests=2, status=None):
+        booking = TableReservation.objects.create(
+            customer=self.guest, name=name, phone="9800000000",
+            date=self.today + datetime.timedelta(days=days_ahead),
+            time=datetime.time(19, 30), guests=guests,
+        )
+        if status:
+            booking.status = status
+            booking.save()
+        return booking
+
+    def test_future_request_shows_on_todays_page(self):
+        booking = self.book(3, "Future Guest", guests=5)
+        page = self.client.get(reverse("dashboard:tables"))
+
+        # In "Waiting for a reply", with buttons, without picking the day.
+        self.assertContains(page, "Future Guest")
+        self.assertContains(page, reverse("dashboard:table_status", args=[booking.booking_number]))
+        # And the 14-day strip flags that day.
+        self.assertContains(page, "1 waiting")
+        self.assertContains(page, "1 booking · 5 seats")
+
+    def test_answered_and_past_bookings_are_not_waiting(self):
+        self.book(2, "Already Confirmed", status=TableReservation.Status.CONFIRMED)
+        self.book(-1, "Yesterday Pending")
+        page = self.client.get(reverse("dashboard:tables"))
+        self.assertNotContains(page, "Yesterday Pending")
+        self.assertNotContains(page, "Already Confirmed")  # only listed on its own day
+        self.assertContains(page, "No bookings waiting")
+
+    def test_go_to_any_date(self):
+        far = self.today + datetime.timedelta(days=40)
+        self.book(40, "Far Away", status=TableReservation.Status.CONFIRMED)
+        page = self.client.get(reverse("dashboard:tables"), {"date": far.isoformat()})
+        self.assertContains(page, "Far Away")
+
+
+class TabCountTests(DashboardTestCase):
+    def test_tabs_show_what_is_waiting(self):
+        category = FoodCategory.objects.create(name=f"Tabs {self.suffix}")
+        momo = MenuItem.objects.create(category=category, name="Momo", price=Decimal("250.00"))
+        for _ in range(2):
+            order = Order.objects.create(customer=self.guest, fulfillment_type=Order.FulfillmentType.TAKEAWAY)
+            OrderItem.objects.create(order=order, menu_item=momo, quantity=1)
+        started = Order.objects.create(customer=self.guest, fulfillment_type=Order.FulfillmentType.TAKEAWAY)
+        started.status = Order.Status.PREPARING
+        started.save()
+
+        TableReservation.objects.create(
+            customer=self.guest, name="Sita", phone="9800000000",
+            date=self.today + datetime.timedelta(days=2), time=datetime.time(19, 30), guests=2,
+        )
+        TableReservation.objects.create(  # in the past: not counted
+            customer=self.guest, name="Old", phone="9800000000",
+            date=self.today - datetime.timedelta(days=1), time=datetime.time(19, 30), guests=2,
+        )
+
+        room_type = RoomType.objects.create(name=f"Tabs {self.suffix}", max_occupancy=2)
+        room = Room.objects.create(room_number=f"TB-{self.suffix}", room_type=room_type, price_per_night=Decimal("1000"))
+        Reservation.objects.create(
+            customer=self.guest, room=room, guests=1,
+            check_in=self.today + datetime.timedelta(days=4),
+            check_out=self.today + datetime.timedelta(days=5),
+        )
+
+        self.client.force_login(self.boss)
+        page = self.client.get(reverse("dashboard:restaurant")).content.decode()
+        self.assertIn('title="New orders">2<', page)
+        self.assertIn('title="Waiting for a reply">1<', page)
+        self.assertIn('title="Room bookings waiting for a reply">1<', page)
+
+    def test_no_badge_when_nothing_is_waiting(self):
+        self.client.force_login(self.cook)
+        self.assertNotContains(self.client.get(reverse("dashboard:restaurant")), "dash__badge")
+
+    def test_counts_are_not_worked_out_on_public_pages(self):
+        self.client.force_login(self.boss)
+        response = self.client.get(reverse("core:home"))
+        self.assertNotIn("tab_counts", response.context)
 
 
 class HotelBoardTests(DashboardTestCase):
@@ -238,3 +331,172 @@ class HotelBoardTests(DashboardTestCase):
         self.post_status(self.url(second), "CONFIRMED", "PENDING")
         second.refresh_from_db()
         self.assertEqual(second.status, Reservation.Status.CONFIRMED)
+
+
+class StaffStatusTests(DashboardTestCase):
+    def test_staff_roles_get_staff_status_and_customers_lose_it(self):
+        self.assertTrue(self.cook.is_staff)
+        self.assertTrue(self.desk.is_staff)
+        self.assertTrue(self.boss.is_staff)
+        self.assertFalse(self.guest.is_staff)
+
+        self.cook.role = Role.CUSTOMER
+        self.cook.save()
+        self.assertFalse(self.cook.is_staff)
+
+    def test_staff_can_open_admin_but_not_manage_users(self):
+        self.client.force_login(self.cook)
+        self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse("admin:accounts_customuser_changelist")).status_code, 403
+        )
+        self.assertEqual(
+            self.client.get(reverse("admin:restaurant_menuitem_changelist")).status_code, 200
+        )
+
+    def test_admin_site_link_shows_for_admins_only(self):
+        self.client.force_login(self.desk)
+        self.assertNotContains(self.client.get(reverse("dashboard:hotel")), reverse("admin:index"))
+        self.client.force_login(self.cook)
+        self.assertNotContains(self.client.get(reverse("dashboard:restaurant")), reverse("admin:index"))
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get(reverse("dashboard:hotel")), reverse("admin:index"))
+
+
+class MenuManagementTests(DashboardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.category = FoodCategory.objects.create(name=f"Snacks {self.suffix}")
+        self.momo = MenuItem.objects.create(
+            category=self.category, name="Momo", price=Decimal("250.00")
+        )
+        self.client.force_login(self.cook)
+
+    def test_menu_page_lists_dishes_by_category(self):
+        response = self.client.get(reverse("dashboard:menu"))
+        self.assertContains(response, self.category.name)
+        self.assertContains(response, "Momo")
+        self.assertContains(response, "Mark sold out")
+
+    def test_add_a_dish(self):
+        response = self.client.post(reverse("dashboard:menu_item_add"), {
+            "category": self.category.pk,
+            "name": "Sel roti",
+            "description": "Sweet rice bread",
+            "price": "120",
+            "is_available": "on",
+        })
+        self.assertRedirects(response, reverse("dashboard:menu"))
+        dish = MenuItem.objects.get(name="Sel roti")
+        self.assertEqual(dish.price, Decimal("120.00"))
+        self.assertTrue(dish.is_available)
+
+    def test_add_dish_shows_errors(self):
+        response = self.client.post(reverse("dashboard:menu_item_add"), {
+            "category": self.category.pk, "name": "", "price": "-5",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(MenuItem.objects.filter(price__lt=0).exists())
+
+    def test_edit_a_dish(self):
+        url = reverse("dashboard:menu_item_edit", args=[self.momo.pk])
+        self.assertContains(self.client.get(url), 'value="Momo"')
+        self.client.post(url, {
+            "category": self.category.pk, "name": "Steamed momo", "price": "300",
+        })
+        self.momo.refresh_from_db()
+        self.assertEqual(self.momo.name, "Steamed momo")
+        self.assertEqual(self.momo.price, Decimal("300.00"))
+        self.assertFalse(self.momo.is_available)  # box left unticked
+
+    def test_sold_out_switch(self):
+        url = reverse("dashboard:menu_item_toggle", args=[self.momo.pk])
+        self.client.post(url)
+        self.momo.refresh_from_db()
+        self.assertFalse(self.momo.is_available)
+        self.client.post(url)
+        self.momo.refresh_from_db()
+        self.assertTrue(self.momo.is_available)
+
+    def test_add_a_category(self):
+        self.client.post(reverse("dashboard:category_add"), {"name": "Drinks", "is_active": "on"})
+        self.assertTrue(FoodCategory.objects.filter(name="Drinks", is_active=True).exists())
+
+    def test_hotel_staff_cannot_manage_the_menu(self):
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get(reverse("dashboard:menu")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("dashboard:menu_item_add")).status_code, 403)
+        self.assertEqual(
+            self.client.post(reverse("dashboard:menu_item_toggle", args=[self.momo.pk])).status_code, 403
+        )
+
+    def test_logged_out_visitor_is_sent_to_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("dashboard:menu_item_add"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response["Location"])
+
+
+class RoomManagementTests(DashboardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.room_type = RoomType.objects.create(name=f"Suite {self.suffix}", max_occupancy=2)
+        self.room = Room.objects.create(
+            room_number=f"S-{self.suffix}", room_type=self.room_type, price_per_night=Decimal("5000.00")
+        )
+        self.client.force_login(self.desk)
+
+    def room_data(self, **overrides):
+        data = {
+            "room_number": self.room.room_number,
+            "room_type": self.room_type.pk,
+            "floor": "First",
+            "price_per_night": "5500",
+            "status": "AVAILABLE",
+        }
+        data.update(overrides)
+        return data
+
+    def test_rooms_page_lists_rooms_and_types(self):
+        response = self.client.get(reverse("dashboard:rooms"))
+        self.assertContains(response, self.room.room_number)
+        self.assertContains(response, self.room_type.name)
+
+    def test_add_a_room_type_and_a_room(self):
+        self.client.post(reverse("dashboard:room_type_add"), {
+            "name": "Family", "max_occupancy": "4", "is_active": "on",
+        })
+        family = RoomType.objects.get(name="Family")
+
+        response = self.client.post(reverse("dashboard:room_add"), self.room_data(
+            room_number=f"F-{self.suffix}", room_type=family.pk,
+        ))
+        self.assertRedirects(response, reverse("dashboard:rooms"))
+        self.assertTrue(Room.objects.filter(room_number=f"F-{self.suffix}", room_type=family).exists())
+
+    def test_edit_a_room(self):
+        self.client.post(reverse("dashboard:room_edit", args=[self.room.pk]), self.room_data())
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.price_per_night, Decimal("5500.00"))
+        self.assertEqual(self.room.floor, "First")
+
+    def test_room_with_a_guest_cannot_go_into_maintenance(self):
+        reservation = Reservation.objects.create(
+            customer=self.guest, room=self.room, guests=1,
+            check_in=self.today, check_out=self.today + datetime.timedelta(days=1),
+        )
+        reservation.status = Reservation.Status.CHECKED_IN
+        reservation.save()
+
+        response = self.client.post(
+            reverse("dashboard:room_edit", args=[self.room.pk]),
+            self.room_data(status="MAINTENANCE"),
+        )
+        self.assertContains(response, "Check them out first.")
+        self.room.refresh_from_db()
+        self.assertNotEqual(self.room.status, Room.Status.MAINTENANCE)
+
+    def test_restaurant_staff_cannot_manage_rooms(self):
+        self.client.force_login(self.cook)
+        self.assertEqual(self.client.get(reverse("dashboard:rooms")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("dashboard:room_add")).status_code, 403)

@@ -604,3 +604,33 @@ body.page-auth main{padding-top:0}
   .dash__table tr{display:grid;grid-template-columns:1fr 1fr;gap:.4rem .8rem;padding:.9rem 0;border-bottom:1px dashed rgba(22,18,14,.35)}
   .dash__table td{border:0;padding:0}
 }
+
+/* Dashboard: managing the menu and rooms */
+.dash__form{max-width:46rem;margin-top:1.5rem}
+.dash__check{display:flex;gap:.6rem;align-items:center;cursor:pointer}
+.dash__check input{accent-color:var(--rust);width:1.1rem;height:1.1rem}
+.dash__help{font-size:.85rem;opacity:.6;margin-top:.3rem}
+.dash__thumb{width:9rem;aspect-ratio:4/3;object-fit:cover;margin:.4rem 0}
+.dash__thumb--sm{width:3.2rem;height:3.2rem;margin:0}
+.dash__dish{display:flex;gap:.8rem;align-items:center}
+a.dash__btn{display:inline-block}
+.f input[type=file]{border:0;padding:.4rem 0}
+
+/* Dashboard: table bookings overview */
+.dash__section--first{margin-top:1.5rem}
+.dash__jump{display:flex;gap:.6rem;align-items:center}
+.dash__jump input{border:0;border-bottom:1.5px solid var(--ink);background:transparent;padding:.3rem 0;font:inherit}
+.daystrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem;margin-top:1rem}
+.daystrip__day{display:grid;gap:.15rem;padding:.7rem .8rem;border:1px solid var(--ink);background:var(--paper);height:100%}
+.daystrip__day b{font:500 1.4rem var(--serif)}
+.daystrip__day span{font-size:.82rem}
+.daystrip__day.is-empty{opacity:.55}
+.daystrip__day.is-picked{background:var(--ink);color:var(--paper);opacity:1}
+.daystrip__day:hover{border-color:var(--rust)}
+.daystrip__waiting{color:var(--rust);font-weight:500}
+.daystrip__day.is-picked .daystrip__waiting{color:var(--brass)}
+
+/* Dashboard: counts on the tabs */
+.dash__tabs a{display:inline-flex;align-items:center;gap:.45rem}
+.dash__badge{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:999px;
+  background:var(--rust);color:var(--paper);font-size:.7rem;font-weight:600;letter-spacing:0;line-height:1}
