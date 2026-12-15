@@ -109,6 +109,11 @@ DATABASES = {
         'OPTIONS': {
             'sslmode': os.getenv('DB_SSLMODE', 'require'),
         },
+        # Reuse the connection between requests instead of opening a new
+        # one each time (about 2.5 s to the Supabase server). Health checks
+        # reconnect cleanly if the server has closed it.
+        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '600')),
+        'CONN_HEALTH_CHECKS': True,
     }
 }
 
