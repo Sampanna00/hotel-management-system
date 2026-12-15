@@ -1,8 +1,10 @@
 import datetime
 from decimal import Decimal
+from unittest import mock
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -500,3 +502,109 @@ class RoomManagementTests(DashboardTestCase):
         self.client.force_login(self.cook)
         self.assertEqual(self.client.get(reverse("dashboard:rooms")).status_code, 403)
         self.assertEqual(self.client.get(reverse("dashboard:room_add")).status_code, 403)
+
+
+class GuestEmailTests(DashboardTestCase):
+    """Guests hear about the changes that matter to them, and only those."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.boss)
+        category = FoodCategory.objects.create(name=f"Mains {self.suffix}")
+        self.momo = MenuItem.objects.create(category=category, name="Momo", price=Decimal("250.00"))
+        room_type = RoomType.objects.create(name=f"Deluxe {self.suffix}", max_occupancy=3)
+        self.room = Room.objects.create(
+            room_number=f"E-{self.suffix}", room_type=room_type, price_per_night=Decimal("3000.00")
+        )
+
+    def table(self):
+        return TableReservation.objects.create(
+            customer=self.guest, name="Sita", phone="9800000000",
+            date=self.today + datetime.timedelta(days=3), time=datetime.time(19, 30), guests=4,
+        )
+
+    def change_table(self, booking, to, seen):
+        return self.post_status(reverse("dashboard:table_status", args=[booking.booking_number]), to, seen)
+
+    def test_confirming_a_table_emails_the_guest(self):
+        booking = self.table()
+        response = self.change_table(booking, "CONFIRMED", "PENDING")
+
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertEqual(email.to, [self.guest.email])
+        self.assertIn("Your table is booked", email.subject)
+        self.assertIn("Hi Sita", email.body)
+        self.assertIn("4 guests", email.body)
+        self.assertIn("19:30", email.body)
+        self.assertIn(booking.booking_number, email.body)
+        self.assertIn("http://testserver" + reverse("accounts:bookings"), email.body)
+        self.assertContains(self.client.get(response["Location"]), "The guest has been emailed.")
+
+    def test_declining_and_cancelling_a_table_read_differently(self):
+        declined = self.table()
+        self.change_table(declined, "CANCELLED", "PENDING")
+        cancelled = self.table()
+        self.change_table(cancelled, "CONFIRMED", "PENDING")
+        self.change_table(cancelled, "CANCELLED", "CONFIRMED")
+
+        subjects = [m.subject for m in mail.outbox]
+        self.assertIn("We couldn't book your table - ABC Hotel", subjects)
+        self.assertIn("Your table booking was cancelled - ABC Hotel", subjects)
+
+    def test_changes_made_in_person_send_nothing(self):
+        booking = self.table()
+        self.change_table(booking, "CONFIRMED", "PENDING")
+        mail.outbox.clear()
+        self.change_table(booking, "SEATED", "CONFIRMED")
+        self.change_table(booking, "COMPLETED", "SEATED")
+        self.assertEqual(mail.outbox, [])
+
+    def test_refused_change_sends_nothing(self):
+        booking = self.table()
+        self.change_table(booking, "SEATED", "PENDING")  # not an allowed step
+        self.assertEqual(mail.outbox, [])
+
+    def test_order_updates_follow_the_kitchen(self):
+        order = Order.objects.create(customer=self.guest, fulfillment_type=Order.FulfillmentType.TAKEAWAY)
+        OrderItem.objects.create(order=order, menu_item=self.momo, quantity=1)
+        url = reverse("dashboard:order_status", args=[order.order_number])
+        for seen, to in (("PENDING", "PREPARING"), ("PREPARING", "READY"), ("READY", "COMPLETED")):
+            self.post_status(url, to, seen)
+
+        self.assertEqual(
+            [m.subject for m in mail.outbox],
+            ["We're preparing your order - ABC Hotel", "Your order is ready - ABC Hotel"],
+        )
+        self.assertIn("ready to collect", mail.outbox[1].body)
+        self.assertIn(reverse("restaurant:order_detail", args=[order.order_number]), mail.outbox[1].body)
+
+    def test_room_confirmation_and_rejection(self):
+        def stay(days):
+            return Reservation.objects.create(
+                customer=self.guest, room=self.room, guests=2,
+                check_in=self.today + datetime.timedelta(days=days),
+                check_out=self.today + datetime.timedelta(days=days + 2),
+            )
+
+        yes, no = stay(10), stay(20)
+        self.post_status(reverse("dashboard:reservation_status", args=[yes.booking_number]), "CONFIRMED", "PENDING")
+        self.post_status(reverse("dashboard:reservation_status", args=[no.booking_number]), "REJECTED", "PENDING")
+
+        self.assertEqual(
+            [m.subject for m in mail.outbox],
+            ["Your room booking is confirmed - ABC Hotel", "We couldn't accept your room booking - ABC Hotel"],
+        )
+        self.assertIn(f"Room {self.room.room_number}", mail.outbox[0].body)
+
+    def test_mail_failure_keeps_the_change(self):
+        booking = self.table()
+        with mock.patch("apps.dashboard.notifications.send_mail", side_effect=OSError("no server")), \
+                self.assertLogs("apps.dashboard.notifications", level="ERROR"):
+            response = self.change_table(booking, "CONFIRMED", "PENDING")
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, TableReservation.Status.CONFIRMED)
+        page = self.client.get(response["Location"])
+        self.assertContains(page, "Pending → Confirmed.")
+        self.assertNotContains(page, "The guest has been emailed.")

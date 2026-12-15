@@ -19,6 +19,7 @@ from apps.restaurant.models import FoodCategory, MenuItem, Order, TableReservati
 
 from .access import can_use, staff_area
 from .forms import FoodCategoryForm, MenuItemForm, RoomForm, RoomTypeForm
+from .notifications import notify_guest
 from .workflow import ORDER_STEPS, ROOM_STEPS, TABLE_STEPS, actions, allowed
 
 
@@ -244,7 +245,7 @@ def _change_status(request, queryset, lookup, steps, describe, before_save=None)
             messages.error(request, f"{name} can't be changed that way.")
             return
 
-        old_label = obj.get_status_display()
+        old_status, old_label = obj.status, obj.get_status_display()
         obj.status = new
         try:
             if before_save:
@@ -255,9 +256,14 @@ def _change_status(request, queryset, lookup, steps, describe, before_save=None)
             messages.error(request, f"{name}: {' '.join(error.messages)}")
             return
 
-        messages.success(
-            request, f"{name}: {old_label} → {obj.get_status_display()}."
-        )
+    # Saved for good; now tell the guest, outside the transaction so a
+    # slow or failing mail server can't hold locks or undo the change.
+    emailed = notify_guest(request, obj, old_status)
+    messages.success(
+        request,
+        f"{name}: {old_label} → {obj.get_status_display()}."
+        + (" The guest has been emailed." if emailed else ""),
+    )
 
 
 @staff_area("restaurant")
