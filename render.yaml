@@ -1,0 +1,42 @@
+# Render Blueprint: Dashboard > New > Blueprint, pick this repo.
+# Values marked sync: false are typed in on Render, never stored in git.
+services:
+  - type: web
+    name: abc-hotel
+    runtime: python
+    region: singapore        # closest Render region to the Mumbai database
+    plan: free
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60 --access-logfile -
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: SUPABASE_PROJECT_REF
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: media
+      - key: SUPABASE_STORAGE_REGION
+        value: ap-south-1
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
+        sync: false

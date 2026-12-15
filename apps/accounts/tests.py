@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.core import mail
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -291,6 +291,31 @@ class PasswordResetTests(TestCase):
         self.client.logout()
         response = self.client.get(link, follow=True)
         self.assertContains(response, "Link not valid")
+
+    def test_sent_page_moves_on_when_the_link_is_used_on_another_device(self):
+        self.request_link()  # on the laptop
+        status_url = reverse("accounts:password_reset_status")
+        sent_url = reverse("accounts:password_reset_done")
+        self.assertContains(self.client.get(sent_url), status_url)  # page checks in the background
+        self.assertEqual(self.client.get(status_url).json(), {"changed": False})
+
+        phone = Client()
+        response = phone.get(self.emailed_link(), follow=True)
+        phone.post(response.redirect_chain[-1][0], {
+            "new_password1": "BrandNewPassword456!",
+            "new_password2": "BrandNewPassword456!",
+        })
+
+        self.assertEqual(self.client.get(status_url).json(), {"changed": True})
+        response = self.client.get(sent_url, follow=True)
+        self.assertRedirects(response, reverse("accounts:login"))
+        self.assertContains(response, "Your password has been changed")
+
+    def test_sent_page_is_the_same_for_unknown_emails(self):
+        self.request_link("nobody-here@example.com")
+        status_url = reverse("accounts:password_reset_status")
+        self.assertContains(self.client.get(reverse("accounts:password_reset_done")), status_url)
+        self.assertEqual(self.client.get(status_url).json(), {"changed": False})
 
     def test_mismatched_passwords_are_rejected(self):
         self.request_link()

@@ -1,45 +1,69 @@
-# ABC Hotel Management System
+# ABC Hotel
 
-A full-stack Hotel Management and Restaurant Ordering
-Website built using Python and Django.
+A hotel and restaurant website built with Django: guests book rooms and
+tables and order food online; staff handle everything from a dashboard.
 
-## Technology Stack
+## Features
 
-- Python
-- Django 5.2 LTS
-- Supabase PostgreSQL
-- HTML5
-- CSS3
-- JavaScript
-- Bootstrap 5
-- Django Templates
+- **Rooms:** browse rooms, check availability and book (no double bookings).
+- **Restaurant:** menu, table bookings and food ordering (dine-in, takeaway,
+  delivery by zone) with a cart that updates without reloading.
+- **Accounts:** sign-up with email verification, log in with email or
+  username, forgotten password, "My bookings" page.
+- **Staff dashboard:** food orders, table bookings and the hotel front desk,
+  with live counts on the tabs; add and edit dishes and rooms. Each staff role
+  sees only its own area; admins see everything.
+- **Emails to guests:** a receipt when they book or order, and an update when
+  staff confirm, decline, cancel or move their order along.
 
-## Applications
+## Technology
 
-- Core: Public hotel website
-- Accounts: User authentication and roles
-- Restaurant: Menu, tables and ordering
-- Hotel: Room management
-- Reservations: Room booking system
-- Dashboard: Staff and administration dashboard
+- Python 3.14, Django 5.2
+- PostgreSQL on Supabase (Mumbai region), Supabase Storage for photos
+- Django templates, plain CSS and JavaScript
+- WhiteNoise and Gunicorn on the live site
 
-## Project Status
+## Apps
 
-Currently under development.
+| App | What it does |
+| --- | --- |
+| `core` | Home page, guest emails, shared commands |
+| `accounts` | Users, roles, sign-up, login, password reset |
+| `hotel` | Rooms and room types |
+| `reservations` | Room bookings |
+| `restaurant` | Menu, cart, orders, table bookings |
+| `dashboard` | Staff pages |
 
 ## Setup
 
-1. Clone the repository.
-2. Create a Python virtual environment.
-3. Install dependencies:
+1. Clone the repository and create a virtual environment:
 
-   pip install -r requirements.txt
+       python -m venv .venv
+       source .venv/bin/activate
 
-4. Create a .env file using .env.example.
-5. Configure your Supabase database credentials.
-6. Run the development server:
+2. Install dependencies:
 
-   python manage.py runserver
+       pip install -r requirements.txt
+
+3. Copy `.env.example` to `.env` and fill it in (database, photo storage and
+   email). Ask a teammate for the shared values privately; never commit `.env`.
+4. Apply database changes, if any:
+
+       python manage.py migrate
+
+5. Run the development server:
+
+       python manage.py runserver --nothreading
+
+   `--nothreading` lets Django reuse its database connection between
+   requests, which makes pages noticeably faster with a remote database.
+
+## Tests
+
+    python manage.py test --keepdb
+
+Tests run against a separate test database on the same server, so they take a
+few minutes. `--keepdb` reuses it between runs instead of rebuilding it.
 
 ## Photo storage
 
@@ -56,8 +80,38 @@ One-time setup in the Supabase dashboard:
 
 Then copy any photos you have locally into the bucket:
 
-   python manage.py upload_media
+    python manage.py upload_media
+
+## Email
+
+With `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` in `.env` (for Gmail, an App
+Password: Google Account > Security > 2-Step Verification > App passwords),
+real emails are sent. Without them, emails are printed in the terminal.
+
+## Deploying
+
+The live site runs with `DEBUG=False`, which turns on HTTPS-only cookies and
+redirects, and serves CSS/JS through WhiteNoise.
+
+- `build.sh` installs packages, collects static files and applies migrations.
+- `Procfile` / `render.yaml` start the site with Gunicorn.
+- `render.yaml` is a Render Blueprint: Render > New > Blueprint > this repo,
+  then fill in the values it asks for.
+
+Settings the live site needs, on top of the ones in `.env.example`:
+
+| Setting | Example |
+| --- | --- |
+| `DEBUG` | `False` |
+| `ALLOWED_HOSTS` | `abc-hotel.onrender.com` |
+| `CSRF_TRUSTED_ORIGINS` | `https://abc-hotel.onrender.com` |
+
+To try production mode locally:
+
+    python manage.py collectstatic --no-input
+    DEBUG=False SECURE_SSL_REDIRECT=False gunicorn config.wsgi --bind 127.0.0.1:8000
 
 ## Security
 
-Never commit your .env file or database credentials.
+Never commit `.env`, database passwords or storage keys. Share them with
+teammates privately.

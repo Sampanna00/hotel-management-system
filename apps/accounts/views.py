@@ -10,6 +10,7 @@ from django.core.validators import validate_email
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.crypto import salted_hmac
 from django.utils.encoding import force_str
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
 from django.views.decorators.http import require_POST
@@ -78,7 +79,46 @@ class ResetRequestView(PasswordResetView):
             # Don't send again yet, but don't say so: same page as usual.
             return redirect(self.success_url)
         self.request.session[self.COOLDOWN_KEY] = time.time()
+        # Remember each matching account's current password (as a
+        # fingerprint), so the "check your email" page can notice when the
+        # link is used on another device and move on by itself.
+        email = form.cleaned_data["email"]
+        self.request.session[RESET_WATCH_KEY] = {
+            str(user.pk): _password_fingerprint(user) for user in form.get_users(email)
+        }
         return super().form_valid(form)
+
+
+RESET_WATCH_KEY = "reset_watch"
+
+
+def _password_fingerprint(user):
+    return salted_hmac("accounts.reset-watch", user.password).hexdigest()[:20]
+
+
+def _reset_password_changed(request):
+    """True once a password reset asked for in this browser has been used."""
+    watch = request.session.get(RESET_WATCH_KEY) or {}
+    if not watch:
+        return False
+    users = get_user_model().objects.filter(pk__in=watch.keys())
+    return any(_password_fingerprint(user) != watch[str(user.pk)] for user in users)
+
+
+def password_reset_sent(request):
+    if _reset_password_changed(request):
+        request.session.pop(RESET_WATCH_KEY, None)
+        messages.success(request, "Your password has been changed. Log in with the new one.")
+        return redirect("accounts:login")
+    return render(request, "accounts/password_reset_done.html", {
+        # Same page whether or not the address has an account (the watch
+        # is just empty then), so it can't be used to find out who has one.
+        "watching": RESET_WATCH_KEY in request.session,
+    })
+
+
+def password_reset_status(request):
+    return JsonResponse({"changed": _reset_password_changed(request)})
 
 
 def register(request):

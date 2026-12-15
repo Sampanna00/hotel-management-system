@@ -39,6 +39,14 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Full addresses the site is served from, e.g. https://abc-hotel.onrender.com
+# Needed for forms to work over HTTPS on the live site.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 
 # Application definition
 
@@ -66,6 +74,8 @@ AUTH_USER_MODEL = "accounts.CustomUser"
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves CSS/JS/images when DEBUG is off (no separate web server needed).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -186,13 +196,21 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
+if not DEBUG and not RUNNING_TESTS:
+    # Live site: CSS/JS get compressed and a content hash in their names
+    # (site.3f2a1c.css), so browsers can cache them for a long time and
+    # still pick up changes. Needs `collectstatic` before starting.
+    STORAGES["staticfiles"] = {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    }
+
 if USE_SUPABASE_STORAGE:
     STORAGES["default"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
             "bucket_name": SUPABASE_STORAGE_BUCKET,
             "endpoint_url": f"https://{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/s3",
-            "region_name": os.getenv("SUPABASE_STORAGE_REGION", "eu-west-1"),
+            "region_name": os.getenv("SUPABASE_STORAGE_REGION", "ap-south-1"),
             "access_key": os.getenv("SUPABASE_S3_ACCESS_KEY_ID"),
             "secret_key": os.getenv("SUPABASE_S3_SECRET_ACCESS_KEY"),
             # The bucket is public, so photos load from plain links with no
@@ -233,3 +251,30 @@ EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or (
     f"ABC Hotel <{EMAIL_HOST_USER or 'noreply@abchotel.example'}>"
 )
+
+
+# ── Live site (DEBUG=False) ──
+# The host (Render, Railway...) handles HTTPS and forwards requests to
+# Django, telling it the original request was HTTPS with this header.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "True") == "True"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Tell browsers to use HTTPS only. Starts at one hour; raise it (e.g. to
+    # 31536000, a year) once the site has run on HTTPS without problems.
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "3600"))
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+
+# Errors go to the console, which is what the host's log page shows.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO" if DEBUG else "WARNING", "propagate": False},
+        "apps": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

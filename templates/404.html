@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found · ABC Hotel{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="authpage">
+  <a class="authpage__logo" href="{% url 'core:home' %}" aria-label="ABC Hotel, home">ABC<i>.</i> <span>Hotel</span></a>
+
+  <div class="authbox">
+    <p class="authbox__sub">Error 404</p>
+    <h1 class="authbox__title">Page not found</h1>
+    <p class="authbox__text">We couldn't find that page. It may have moved, or the link may be mistyped.</p>
+    <p class="authbox__alt">
+      <a href="{% url 'core:home' %}">Back to the home page</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
