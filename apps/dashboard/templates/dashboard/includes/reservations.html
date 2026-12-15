@@ -1,0 +1,29 @@
+<section class="dash__section">
+  <h2 class="dash__title dash__title--sm">{{ title }} <span class="mono dash__count">{{ items|length }}</span></h2>
+  {% if items %}
+  <table class="dash__table">
+    <thead class="mono">
+      <tr><th>Room</th><th>Guest</th><th>Stay</th><th>Guests</th><th>Requests</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for r in items %}
+      <tr>
+        <td><b>{{ r.room.room_number }}</b><br><span class="mono">{{ r.room.room_type.name }}</span></td>
+        <td>{{ r.customer.get_full_name|default:r.customer.username }}<br>
+          {% if r.customer.phone_number %}<a class="mono" href="tel:{{ r.customer.phone_number }}">{{ r.customer.phone_number }}</a>{% else %}<span class="mono">{{ r.customer.email }}</span>{% endif %}</td>
+        <td>{{ r.check_in|date:"j M" }} → {{ r.check_out|date:"j M" }}<br><span class="mono">{{ r.number_of_nights }} night{{ r.number_of_nights|pluralize }}</span></td>
+        <td>{{ r.guests }}</td>
+        <td>{{ r.special_requests|default:"—" }}</td>
+        <td><span class="status status--{{ r.status|lower }} mono">{{ r.get_status_display }}</span></td>
+        <td>
+          {% url 'dashboard:reservation_status' r.booking_number as action_url %}
+          {% include "dashboard/includes/actions.html" with url=action_url current=r.status actions=r.actions %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">{{ empty }}</p>
+  {% endif %}
+</section>

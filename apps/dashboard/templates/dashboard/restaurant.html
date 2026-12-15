@@ -1,0 +1,91 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Restaurant · Staff · ABC Hotel{% endblock %}
+{% block extra_head %}
+{# Keep the order board current. #}
+<meta http-equiv="refresh" content="60">
+{% endblock %}
+
+{% block board %}
+<h1 class="dash__title">Food <em>orders.</em></h1>
+<p class="dash__sub mono">
+  Today: {{ finished_today.completed }} completed · {{ finished_today.cancelled }} cancelled · refreshes every minute
+</p>
+
+<div class="board">
+  {% for column in columns %}
+  <section class="board__col" aria-labelledby="col-{{ column.status }}">
+    <h2 id="col-{{ column.status }}" class="board__head mono">{{ column.title }} <span>{{ column.orders|length }}</span></h2>
+
+    {% for o in column.orders %}
+    <article class="ticket">
+      <header class="ticket__top">
+        <span class="mono">{{ o.get_fulfillment_type_display }}{% if o.table %} · Table {{ o.table.table_number }}{% endif %}</span>
+        <time class="mono" datetime="{{ o.created_at|date:'c' }}">{{ o.created_at|time:"H:i" }}</time>
+      </header>
+
+      <ul class="ticket__items">
+        {% for item in o.items.all %}<li><b>{{ item.quantity }}×</b> {{ item.item_name }}</li>{% endfor %}
+      </ul>
+
+      {% if o.special_instructions %}<p class="ticket__note">“{{ o.special_instructions }}”</p>{% endif %}
+
+      {% if o.fulfillment_type == "DELIVERY" %}
+      <p class="ticket__meta">{{ o.recipient_name }} · <a href="tel:{{ o.delivery_phone }}">{{ o.delivery_phone }}</a><br>
+        {{ o.delivery_address }}{% if o.delivery_landmark %} ({{ o.delivery_landmark }}){% endif %} · {{ o.delivery_zone.name }}</p>
+      {% else %}
+      <p class="ticket__meta">{{ o.customer.get_full_name|default:o.customer.username }}</p>
+      {% endif %}
+
+      <footer class="ticket__foot">
+        <span class="mono" title="{{ o.order_number }}">{{ o.order_number|slice:":12" }} · Rs. {{ o.total_amount|floatformat:"0g" }}</span>
+        {% url 'dashboard:order_status' o.order_number as action_url %}
+        {% include "dashboard/includes/actions.html" with url=action_url current=o.status actions=o.actions %}
+      </footer>
+    </article>
+    {% empty %}
+    <p class="board__empty">Nothing here.</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
+<section class="dash__section" aria-labelledby="tables-head">
+  <div class="dash__row">
+    <h2 id="tables-head" class="dash__title dash__title--sm">Table <em>bookings.</em></h2>
+    <nav class="dash__days mono" aria-label="Pick a day">
+      <a href="?date={{ prev_day|date:'Y-m-d' }}">← {{ prev_day|date:"j M" }}</a>
+      {% if day != today %}<a href="?">Today</a>{% endif %}
+      <strong>{{ day|date:"D j M" }}</strong>
+      <a href="?date={{ next_day|date:'Y-m-d' }}">{{ next_day|date:"j M" }} →</a>
+    </nav>
+  </div>
+  <p class="dash__sub mono">{{ seats_booked }} seat{{ seats_booked|pluralize }} booked</p>
+
+  {% if bookings %}
+  <table class="dash__table">
+    <thead class="mono">
+      <tr><th>Time</th><th>Guest</th><th>Party</th><th>Table</th><th>Notes</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td>{{ b.time|time:"H:i" }}</td>
+        <td>{{ b.name }}<br><a class="mono" href="tel:{{ b.phone }}">{{ b.phone }}</a></td>
+        <td>{{ b.guests }}</td>
+        <td>{% if b.table %}{{ b.table.table_number }}{% else %}<a class="link" href="{% url 'admin:restaurant_tablereservation_change' b.pk %}">Assign</a>{% endif %}</td>
+        <td>{{ b.notes|default:"—" }}</td>
+        <td><span class="status status--{{ b.status|lower }} mono">{{ b.get_status_display }}</span></td>
+        <td>
+          {% url 'dashboard:table_status' b.booking_number as action_url %}
+          {% include "dashboard/includes/actions.html" with url=action_url current=b.status actions=b.actions %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="board__empty">No table bookings for this day.</p>
+  {% endif %}
+</section>
+{% endblock %}

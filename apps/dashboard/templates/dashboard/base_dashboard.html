@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-dash{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<section class="dash">
+  <header class="dash__head">
+    <p class="mono label">Staff · {{ today|date:"l, j F Y" }}</p>
+    <nav class="dash__tabs mono" aria-label="Staff boards">
+      {% if staff_restaurant %}
+      <a href="{% url 'dashboard:restaurant' %}"{% if request.resolver_match.url_name == "restaurant" %} aria-current="page"{% endif %}>Restaurant</a>
+      {% endif %}
+      {% if staff_hotel %}
+      <a href="{% url 'dashboard:hotel' %}"{% if request.resolver_match.url_name == "hotel" %} aria-current="page"{% endif %}>Hotel</a>
+      {% endif %}
+      {% if user.is_superuser or user.role == "ADMIN" %}
+      <a href="{% url 'admin:index' %}">Admin site</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% block board %}{% endblock %}
+</section>
+{% endblock %}

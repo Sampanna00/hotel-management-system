@@ -1,0 +1,13 @@
+{% comment %}Status buttons for one record. Needs: url, current, actions.{% endcomment %}
+{% if actions %}
+<form class="dash__actions" method="post" action="{{ url }}">
+  {% csrf_token %}
+  <input type="hidden" name="from" value="{{ current }}">
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% for value, label in actions %}
+  <button class="dash__btn{% if value == 'CANCELLED' or value == 'REJECTED' or value == 'NO_SHOW' %} dash__btn--quiet{% endif %} mono"
+          type="submit" name="to" value="{{ value }}"
+          {% if value == 'CANCELLED' or value == 'REJECTED' %}onclick="return confirm('{{ label }}?')"{% endif %}>{{ label }}</button>
+  {% endfor %}
+</form>
+{% endif %}

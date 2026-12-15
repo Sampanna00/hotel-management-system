@@ -1,0 +1,32 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Hotel · Staff · ABC Hotel{% endblock %}
+
+{% block board %}
+<h1 class="dash__title">Front <em>desk.</em></h1>
+<p class="dash__sub mono">
+  {{ arrivals|length }} arriving · {{ departures|length }} leaving · {{ staying|length }} staying · {{ requests|length }} request{{ requests|pluralize }} to answer
+</p>
+
+{% include "dashboard/includes/reservations.html" with title="Arriving today" items=arrivals empty="No arrivals today." %}
+{% include "dashboard/includes/reservations.html" with title="Leaving today" items=departures empty="No departures today." %}
+{% include "dashboard/includes/reservations.html" with title="Staying now" items=staying empty="No guests checked in." %}
+{% include "dashboard/includes/reservations.html" with title="Booking requests" items=requests empty="No requests waiting." %}
+
+<section class="dash__section" aria-labelledby="rooms-head">
+  <h2 id="rooms-head" class="dash__title dash__title--sm">Rooms <em>tonight.</em></h2>
+  <ul class="roomgrid">
+    {% for room in rooms %}
+    <li class="roomgrid__cell roomgrid__cell--{% if room.status == 'MAINTENANCE' %}maintenance{% elif room.status == 'OCCUPIED' %}occupied{% elif room.booked_tonight %}booked{% else %}free{% endif %}">
+      <b>{{ room.room_number }}</b>
+      <span>{{ room.room_type.name }}</span>
+      <span class="mono">
+        {% if room.status == 'MAINTENANCE' %}Maintenance{% elif room.status == 'OCCUPIED' %}Occupied{% elif room.booked_tonight %}Booked{% else %}Free{% endif %}
+      </span>
+    </li>
+    {% empty %}
+    <li class="board__empty">No rooms set up yet.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

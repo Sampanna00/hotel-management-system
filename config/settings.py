@@ -86,6 +86,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.restaurant.context_processors.cart',
+                'apps.dashboard.context_processors.staff',
             ],
         },
     },

@@ -12,6 +12,9 @@
 
 <span class="nav__account">
   {% if user.is_authenticated %}
+    {% if staff_hotel or staff_restaurant %}
+    <a href="{% url 'dashboard:index' %}"{% if ns == "dashboard" %} aria-current="page"{% endif %}>Staff</a>
+    {% endif %}
     <a href="{% url 'accounts:bookings' %}"{% if url_name == "bookings" %} aria-current="page"{% endif %} title="My bookings">{{ user.first_name|default:user.username }}</a>
     <form method="post" action="{% url 'accounts:logout' %}">
       {% csrf_token %}
