@@ -108,3 +108,72 @@ class ReceiptEmailTests(TestCase):
 
         order = Order.objects.get(customer=self.guest)
         self.assertRedirects(response, reverse("restaurant:order_detail", args=[order.order_number]))
+
+
+class SeoTests(TestCase):
+    """Search engines see the public pages, with good data, and skip the private ones."""
+
+    def setUp(self):
+        suffix = uuid4().hex[:8]
+        room_type = RoomType.objects.create(name=f"Deluxe {suffix}", max_occupancy=3)
+        self.room = Room.objects.create(
+            room_number=f"S-{suffix}", room_type=room_type, price_per_night=Decimal("4500.00")
+        )
+        category = FoodCategory.objects.create(name=f"Sets {suffix}")
+        self.dish = MenuItem.objects.create(category=category, name="Dal Bhat", price=Decimal("450.00"))
+
+    def structured_data(self, response):
+        import json, re
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', response.content.decode(), re.S)
+        return [json.loads(block) for block in blocks]
+
+    def test_robots_txt_blocks_private_areas_and_points_to_the_sitemap(self):
+        response = self.client.get("/robots.txt")
+        self.assertEqual(response["Content-Type"], "text/plain")
+        body = response.content.decode()
+        for path in ("/admin/", "/dashboard/", "/accounts/", "/restaurant/checkout/"):
+            self.assertIn(f"Disallow: {path}", body)
+        self.assertIn("Sitemap: http://testserver/sitemap.xml", body)
+
+    def test_sitemap_lists_public_pages_and_rooms(self):
+        body = self.client.get("/sitemap.xml").content.decode()
+        for url in (reverse("core:home"), reverse("hotel:room_list"), reverse("restaurant:menu"),
+                    reverse("hotel:room_detail", args=[self.room.pk])):
+            self.assertIn(f"<loc>http://testserver{url}</loc>", body)
+        self.assertNotIn("/dashboard/", body)
+
+    def test_public_pages_are_indexable_with_canonical_and_preview(self):
+        response = self.client.get(reverse("hotel:room_list"))
+        self.assertContains(response, '<link rel="canonical" href="http://testserver/rooms/">')
+        self.assertContains(response, 'property="og:image" content="http://testserver/static/images/share-cover.jpg"')
+        self.assertNotContains(response, 'name="robots" content="noindex')
+
+    def test_private_pages_tell_search_engines_to_skip_them(self):
+        for url in (reverse("accounts:login"), reverse("restaurant:cart")):
+            response = self.client.get(url)
+            self.assertContains(response, '<meta name="robots" content="noindex, nofollow">')
+            self.assertNotContains(response, 'rel="canonical"')
+
+    def test_home_describes_the_hotel(self):
+        data = self.structured_data(self.client.get(reverse("core:home")))
+        self.assertEqual(data[0]["@type"], "Hotel")
+        self.assertIn("Rs. 4,500", data[0]["priceRange"])
+
+    def test_room_page_describes_the_room(self):
+        response = self.client.get(reverse("hotel:room_detail", args=[self.room.pk]))
+        data = self.structured_data(response)[0]
+        self.assertEqual(data["@type"], "HotelRoom")
+        self.assertEqual(data["occupancy"]["maxValue"], 3)
+        self.assertContains(response, "Rs. 4,500 a night")
+
+    def test_menu_lists_dishes_with_prices(self):
+        data = self.structured_data(self.client.get(reverse("restaurant:menu")))[0]
+        items = [i for s in data["hasMenu"]["hasMenuSection"] for i in s["hasMenuItem"]]
+        self.assertIn({"@type": "Offer", "price": "450.00", "priceCurrency": "NPR"},
+                      [i["offers"] for i in items if i["name"] == "Dal Bhat"])
+
+    def test_structured_data_cannot_break_out_of_its_script_tag(self):
+        self.dish.description = "</script><script>alert(1)</script>"
+        self.dish.save()
+        body = self.client.get(reverse("restaurant:menu")).content.decode()
+        self.assertNotIn("<script>alert(1)", body)

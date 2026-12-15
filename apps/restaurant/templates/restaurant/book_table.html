@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Book a table · ABC Hotel{% endblock %}
+{% block title %}Book a table · {{ site_name }} restaurant{% endblock %}
+{% block description %}Reserve a table at the {{ site_name }} restaurant for lunch or dinner. Pick a date, time and party size; we confirm by email.{% endblock %}
+{% block share_title %}Book a table at {{ site_name }}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
 {% block content %}

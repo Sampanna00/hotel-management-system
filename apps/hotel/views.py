@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404, render
 
+from apps.core.seo import room_schema
 from apps.reservations.models import Reservation
 
 from .models import Room, RoomType
@@ -147,5 +148,6 @@ def room_detail(request, pk):
         "total": total,
         "too_many_guests": too_many_guests,
         "more_rooms": more_rooms,
+        "schema": room_schema(request, room),
     }
     return render(request, "hotel/room_detail.html", context)

@@ -1,13 +1,22 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}ABC Hotel: leave the light on{% endblock %}
+{% load seo %}
+{% block title %}{{ site_name }}: hotel rooms, restaurant and table booking{% endblock %}
+{% block share_title %}{{ site_name }}: leave the light on{% endblock %}
+{% block structured_data %}{% jsonld schema %}{% endblock %}
+{% block extra_head %}
+  {# Start downloading the hero photo straight away: it's the first thing anyone sees. #}
+  <link rel="preload" as="image" href="{% static 'images/phewa-lake-800.webp' %}" media="(max-width: 639px)" fetchpriority="high">
+  <link rel="preload" as="image" href="{% static 'images/phewa-lake-1200.webp' %}" media="(min-width: 640px) and (max-width: 1279px)" fetchpriority="high">
+  <link rel="preload" as="image" href="{% static 'images/phewa-lake-1920.webp' %}" media="(min-width: 1280px)" fetchpriority="high">
+{% endblock %}
 {% block body_class %}page-home{% endblock %}
 
 {% block content %}
 
 {# ═════════ 1. HERO ═════════ #}
-<section class="hero" id="top" style="background-image:url('{% static 'images/phewa-lake.jpg' %}')">
+<section class="hero" id="top" style="--hero-sm:url('{% static 'images/phewa-lake-800.webp' %}');--hero-md:url('{% static 'images/phewa-lake-1200.webp' %}');--hero-lg:url('{% static 'images/phewa-lake-1920.webp' %}')">
 
   <p class="hero__meta mono">Your City<br>Hotel &amp; kitchen</p>
 

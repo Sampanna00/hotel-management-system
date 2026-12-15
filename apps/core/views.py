@@ -2,6 +2,8 @@
 from django.shortcuts import render
 
 from apps.hotel.models import Room
+
+from .seo import hotel_schema
 from apps.restaurant.models import MenuItem
 
 
@@ -9,7 +11,7 @@ def home(request):
     # Get the first four active hotel rooms.
     # Occupied rooms can still be advertised for future dates.
     # Maintenance rooms should not appear publicly.
-    rooms = (
+    all_rooms = (
         Room.objects
         .select_related("room_type")
         .filter(
@@ -18,8 +20,9 @@ def home(request):
         .exclude(
             status=Room.Status.MAINTENANCE
         )
-        .order_by("room_number")[:4]
+        .order_by("room_number")
     )
+    rooms = all_rooms[:4]
 
     # Get four available restaurant dishes.
     # Exclude dishes belonging to inactive categories.
@@ -36,6 +39,7 @@ def home(request):
     context = {
         "rooms": rooms,
         "menu_items": menu_items,
+        "schema": hotel_schema(request, all_rooms),
     }
 
     return render(

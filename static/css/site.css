@@ -636,3 +636,76 @@ a.dash__btn{display:inline-block}
 .dash__tabs a{display:inline-flex;align-items:center;gap:.45rem}
 .dash__badge{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;border-radius:999px;
   background:var(--rust);color:var(--paper);font-size:.7rem;font-weight:600;letter-spacing:0;line-height:1}
+
+/* ═══ PHONES ═══ */
+@media (max-width:760px){
+  /* Tighter vertical rhythm: desktop spacing leaves screen-high gaps on a phone. */
+  .about{padding:4.5rem var(--pad) 3rem}
+  .rooms{padding:3.5rem var(--pad) 4.5rem}
+  .dining{padding:4.5rem var(--pad)}
+  .table{padding:4rem var(--pad)}
+  .notes{padding:4.5rem var(--pad) 5rem}
+  .notes__title{margin-bottom:2.5rem}
+  .foot{padding-top:3.5rem}
+  /* The 12-column board's gaps alone are wider than a phone. */
+  .notes__board{grid-template-columns:minmax(0,1fr)}
+  .note--a,.note--b,.note--c{grid-column:auto}
+  /* Keep the caption clear of the overlapping second photo. */
+  .dining__big figcaption{max-width:34%}
+}
+
+@media (max-width:560px){
+  /* Dish rows: photo beside the name and description, price and Add underneath. */
+  .dishrow,.dishrow--photo{grid-template-columns:minmax(0,1fr);row-gap:.8rem}
+  .dishrow--photo{grid-template-columns:4.5rem minmax(0,1fr);column-gap:1rem;align-items:start}
+  .dishrow__img{width:4.5rem;height:4.5rem}
+  .dishrow__side{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+  .dishrow h3{font-size:1.55rem}
+}
+
+/* Dashboard buttons in tables use the mono font too; don't fade them like captions. */
+.dash__table td .dash__btn,.dash__table td .status{opacity:1}
+
+@media (max-width:980px){
+  /* On narrow screens the first cell (dish / room / guest) gets the full row. */
+  .dash__table td:first-child{grid-column:1/-1}
+}
+@media (max-width:560px){
+  /* Long rows of tabs and days scroll sideways instead of stacking. */
+  .dash__tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.4rem;margin-right:calc(-1 * var(--pad))}
+  .dash__tabs a{flex:none}
+  .daystrip{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:8rem;overflow-x:auto;padding-bottom:.4rem}
+}
+
+/* Hero photo: phones download the small version, big screens the large one. */
+.hero{background-image:var(--hero-sm)}
+@media (min-width:640px){.hero{background-image:var(--hero-md)}}
+@media (min-width:1280px){.hero{background-image:var(--hero-lg)}}
+
+/* ═══ PHONES, second pass ═══ */
+/* Auth pages logo: keep the dot on "ABC", space only before "Hotel". */
+.authpage__logo{gap:0}
+.authpage__logo span{margin-left:.6rem}
+
+/* Long labels may wrap; the amount next to them stays on one line. */
+.sheet dt{flex-shrink:1}
+.sheet__total dd,.sumcard__total dd{white-space:nowrap}
+
+@media (max-width:980px){
+  /* Two equal columns that may shrink, and long emails break instead of
+     pushing buttons off the screen. */
+  .dash__table tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .dash__table td{overflow-wrap:anywhere}
+}
+
+@media (max-width:760px){
+  /* iPhones zoom the whole page into any field with text under 16px. */
+  .af input,.finder__f input,.finder__f select,.dash__jump input{font-size:16px}
+}
+
+/* Touch screens: bigger targets, and no hover nudge that sticks after a tap. */
+@media (hover:none){
+  .cartline__qty button{width:2.6rem;height:2.6rem}
+  .dishrow__add{padding:.65rem 1.05rem}
+  .btn:hover,.room:hover .room__media img{transform:none}
+}

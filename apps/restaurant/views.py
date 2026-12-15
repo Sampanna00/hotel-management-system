@@ -12,6 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.core.notifications import notify_received
+from apps.core.seo import menu_schema
 
 from .cart import MAX_QUANTITY, Cart
 from .forms import CheckoutForm, TableReservationForm
@@ -60,6 +61,7 @@ def menu(request):
         "categories": categories,
         "cart_lines": lines,
         "cart_subtotal": Cart.subtotal(lines),
+        "schema": menu_schema(request, categories),
     })
 
 

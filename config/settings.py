@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
 
     # Hotel Management applications
     "apps.core.apps.CoreConfig",
@@ -75,6 +76,17 @@ INSTALLED_APPS = [
 
     "django.contrib.postgres",
 ]
+
+# ── The hotel ──
+# Shown in page titles, search results, link previews and structured data.
+SITE_NAME = os.environ.get("SITE_NAME", "ABC Hotel")
+SITE_DESCRIPTION = os.environ.get(
+    "SITE_DESCRIPTION",
+    "A small hotel and kitchen with the lights left on: book a room, "
+    "order Nepali food or reserve a table online.",
+)
+HOTEL_CHECKIN_TIME = "14:00"
+HOTEL_CHECKOUT_TIME = "11:00"
 
 # Custom Authentication Model
 AUTH_USER_MODEL = "accounts.CustomUser"     
@@ -105,6 +117,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'apps.restaurant.context_processors.cart',
                 'apps.dashboard.context_processors.staff',
+                'apps.core.seo.seo',
             ],
         },
     },

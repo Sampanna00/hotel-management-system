@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}{{ room.room_type.name }}, room {{ room.room_number }} · ABC Hotel{% endblock %}
+{% load seo %}
+{% block title %}{{ room.room_type.name }}, room {{ room.room_number }} · {{ site_name }}{% endblock %}
+{% block description %}{{ room.room_type.name }} room {{ room.room_number }} at {{ site_name }}: sleeps {{ room.room_type.max_occupancy }}, Rs. {{ room.price_per_night|floatformat:"0g" }} a night. {{ room.description|default:room.room_type.description|truncatechars:90 }}{% endblock %}
+{% block share_title %}{{ room.room_type.name }}, room {{ room.room_number }} · Rs. {{ room.price_per_night|floatformat:"0g" }} a night{% endblock %}
+{% block share_image %}{% if room.image %}{{ room.image.url }}{% else %}{{ share_image }}{% endif %}{% endblock %}
+{% block structured_data %}{% jsonld schema %}{% endblock %}
 
 {% block content %}
 

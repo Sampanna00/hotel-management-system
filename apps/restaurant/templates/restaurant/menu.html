@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Menu · ABC Hotel{% endblock %}
+{% load seo %}
+{% block title %}Menu: Nepali food to eat in, take away or deliver · {{ site_name }}{% endblock %}
+{% block description %}The {{ site_name }} kitchen menu with prices: Nepali sets, grills and more. Order online for dine-in, takeaway or delivery, or book a table.{% endblock %}
+{% block share_title %}The {{ site_name }} menu{% endblock %}
+{% block structured_data %}{% jsonld schema %}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
 {% block content %}
