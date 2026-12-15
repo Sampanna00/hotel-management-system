@@ -11,6 +11,8 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from apps.core.notifications import notify_received
+
 from .cart import MAX_QUANTITY, Cart
 from .forms import CheckoutForm, TableReservationForm
 from .models import (
@@ -142,6 +144,7 @@ def book_table(request):
                     form.add_error(None, DUPLICATE_MESSAGE)
                 else:
                     request.session.pop(DRAFT_KEY, None)
+                    notify_received(request, reservation)
                     messages.success(request, "Table request received. Thank you!")
                     return redirect(
                         "restaurant:table_confirmation",
@@ -353,6 +356,7 @@ def checkout(request):
                     form.add_error(None, message)
             else:
                 cart.clear()
+                notify_received(request, order)
                 messages.success(request, "Order placed. Thank you!")
                 return redirect("restaurant:order_detail", order_number=order.order_number)
     else:

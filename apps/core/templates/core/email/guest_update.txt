@@ -1,7 +1,9 @@
 {% autoescape off %}Hi {{ name }},
 
 {{ text }}
-
+{% if details %}
+{% for line in details %}  {{ line }}
+{% endfor %}{% endif %}
 Reference: {{ number }}
 See the details here: {{ link }}
 

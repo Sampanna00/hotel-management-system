@@ -13,13 +13,13 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, UpdateView
 
+from apps.core.notifications import notify_guest
 from apps.hotel.models import Room, RoomType
 from apps.reservations.models import Reservation
 from apps.restaurant.models import FoodCategory, MenuItem, Order, TableReservation
 
 from .access import can_use, staff_area
 from .forms import FoodCategoryForm, MenuItemForm, RoomForm, RoomTypeForm
-from .notifications import notify_guest
 from .workflow import ORDER_STEPS, ROOM_STEPS, TABLE_STEPS, actions, allowed
 
 

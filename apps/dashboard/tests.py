@@ -599,8 +599,8 @@ class GuestEmailTests(DashboardTestCase):
 
     def test_mail_failure_keeps_the_change(self):
         booking = self.table()
-        with mock.patch("apps.dashboard.notifications.send_mail", side_effect=OSError("no server")), \
-                self.assertLogs("apps.dashboard.notifications", level="ERROR"):
+        with mock.patch("apps.core.notifications.send_mail", side_effect=OSError("no server")), \
+                self.assertLogs("apps.core.notifications", level="ERROR"):
             response = self.change_table(booking, "CONFIRMED", "PENDING")
 
         booking.refresh_from_db()

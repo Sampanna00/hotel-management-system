@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.notifications import notify_received
 from apps.hotel.models import Room
 
 from .forms import BookingForm
@@ -57,6 +58,7 @@ def book(request, room_id):
                 # Someone booked the room between our check and our save.
                 form.add_error(None, TAKEN_MESSAGE)
             else:
+                notify_received(request, reservation)
                 messages.success(request, "Booking received. Thank you!")
                 return redirect(
                     "reservations:confirmation",
