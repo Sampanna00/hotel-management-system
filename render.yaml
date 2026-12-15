@@ -16,10 +16,10 @@ services:
         value: "False"
       - key: SECRET_KEY
         generateValue: true
+      # The onrender.com address is added automatically (RENDER_EXTERNAL_HOSTNAME).
+      # Set these only when you add your own domain.
       - key: ALLOWED_HOSTS
-        sync: false
-      - key: CSRF_TRUSTED_ORIGINS
-        sync: false
+        value: localhost
       - key: DB_NAME
         value: postgres
       - key: DB_USER
