@@ -709,3 +709,17 @@ a.dash__btn{display:inline-block}
   .dishrow__add{padding:.65rem 1.05rem}
   .btn:hover,.room:hover .room__media img{transform:none}
 }
+
+/* Phone menu: hide it properly when closed. Moving it up isn't enough: once
+   the bar slides away on scroll, the closed menu's bottom items (name,
+   "Log out") showed through the page. */
+@media (max-width:900px){
+  .nav__links{visibility:hidden;transition:transform .5s cubic-bezier(.7,0,.2,1),visibility 0s .5s}
+  .menu-open .nav__links{visibility:visible;transition:transform .5s cubic-bezier(.7,0,.2,1),visibility 0s}
+}
+
+/* Kitchen photos sit inside their own section on phones instead of
+   reaching up over the rooms section's buttons. */
+@media (max-width:860px){
+  .dining__imgs{margin-top:-1.5rem}
+}
