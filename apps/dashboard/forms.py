@@ -16,8 +16,12 @@ class FoodCategoryForm(forms.ModelForm):
 class MenuItemForm(forms.ModelForm):
     class Meta:
         model = MenuItem
-        fields = ("category", "name", "description", "price", "image", "is_available")
-        labels = {"is_available": "Available to order", "price": "Price (Rs.)"}
+        fields = ("category", "name", "description", "price", "image", "is_available", "is_featured")
+        labels = {
+            "is_available": "Available to order",
+            "is_featured": "Featured on the home page",
+            "price": "Price (Rs.)",
+        }
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, **kwargs):

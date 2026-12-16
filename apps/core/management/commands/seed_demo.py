@@ -70,6 +70,9 @@ ROOMS = [
 ]
 MAINTENANCE_ROOMS = {"402"}
 
+# Shown on the home page.
+FEATURED_DISHES = {"Dal Bhat Set", "Sekuwa, Timur Salt", "Chicken Momo", "Juju Dhau"}
+
 # category: [(name, price, description)]
 MENU = {
     "Starters & Momo": [
@@ -245,6 +248,7 @@ class Command(BaseCommand):
                     category=category, name=name, defaults={
                         "price": Decimal(price), "description": description,
                         "is_available": True, "image": photos.get(name, ""),
+                        "is_featured": name in FEATURED_DISHES,
                     })
         return dishes
 

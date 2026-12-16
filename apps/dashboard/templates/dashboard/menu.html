@@ -41,6 +41,7 @@
         <td>
           {% if item.is_available %}<span class="status status--confirmed mono">Available</span>
           {% else %}<span class="status status--cancelled mono">Sold out</span>{% endif %}
+          {% if item.is_featured %}<span class="status status--pending mono">Featured</span>{% endif %}
         </td>
         <td>
           <div class="dash__actions">

@@ -32,9 +32,11 @@ class MenuItemAdmin(RoleBasedAdminMixin, admin.ModelAdmin):
         "category",
         "price",
         "is_available",
+        "is_featured",
         "created_at",
     )
-    list_filter = ("category", "is_available")
+    list_filter = ("category", "is_available", "is_featured")
+    list_editable = ("is_featured",)
     search_fields = ("name", "description", "category__name")
     list_select_related = ("category",)
     autocomplete_fields = ("category",)

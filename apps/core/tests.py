@@ -267,3 +267,33 @@ class SeedDemoTests(TestCase):
 
         self.assertFalse(deliverable("anisha@demo.abchotel.example"))
         self.assertTrue(deliverable("guest@gmail.com"))
+
+
+class HomePickTests(TestCase):
+    def setUp(self):
+        self.std = RoomType.objects.create(name=f"Std {uuid4().hex[:6]}")
+        self.dlx = RoomType.objects.create(name=f"Dlx {uuid4().hex[:6]}")
+        self.ste = RoomType.objects.create(name=f"Ste {uuid4().hex[:6]}")
+        n = uuid4().hex[:4]
+        for no, t, price in [("1", self.std, 5000), ("2", self.std, 5000), ("3", self.std, 4800),
+                             ("4", self.dlx, 9000), ("5", self.ste, 7000)]:
+            Room.objects.create(room_number=f"{n}-{no}", room_type=t, price_per_night=Decimal(price))
+        cat = FoodCategory.objects.create(name=f"Cat {uuid4().hex[:6]}")
+        self.plain = [MenuItem.objects.create(category=cat, name=f"A{i}", price=100) for i in range(4)]
+        self.star = MenuItem.objects.create(category=cat, name="Z star", price=100, is_featured=True)
+
+    def test_one_room_per_type_cheapest_type_first(self):
+        rooms = self.client.get(reverse("core:home")).context["rooms"]
+        self.assertEqual([r.room_type for r in rooms], [self.std, self.ste, self.dlx])
+        self.assertEqual(rooms[0].price_per_night, Decimal("4800"))
+
+    def test_featured_dishes_come_first(self):
+        dishes = self.client.get(reverse("core:home")).context["menu_items"]
+        self.assertEqual(len(dishes), 4)
+        self.assertEqual(dishes[0], self.star)
+
+    def test_sold_out_featured_dish_is_not_shown(self):
+        self.star.is_available = False
+        self.star.save()
+        dishes = self.client.get(reverse("core:home")).context["menu_items"]
+        self.assertNotIn(self.star, dishes)

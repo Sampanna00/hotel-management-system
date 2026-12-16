@@ -1,4 +1,5 @@
 
+from django.db.models import BooleanField, ExpressionWrapper, Q
 from django.shortcuts import render
 
 from apps.hotel.models import Room
@@ -7,34 +8,54 @@ from .seo import hotel_schema
 from apps.restaurant.models import MenuItem
 
 
+HOME_ROOMS = 4
+HOME_DISHES = 4
+
+
+def one_room_per_type(rooms):
+    """
+    Pick one room to show for each room type, cheapest type first.
+
+    Each type is shown by a room with a photo if it has one, then by its
+    lowest price and room number.
+    """
+    best = {}
+    for room in rooms:
+        key = (not room.image, room.price_per_night, room.room_number)
+        current = best.get(room.room_type_id)
+        if current is None or key < current[0]:
+            best[room.room_type_id] = (key, room)
+    picked = [room for _, room in best.values()]
+    return sorted(picked, key=lambda r: (r.price_per_night, r.room_type.name))
+
+
 def home(request):
-    # Get the first four active hotel rooms.
-    # Occupied rooms can still be advertised for future dates.
-    # Maintenance rooms should not appear publicly.
-    all_rooms = (
+    # Rooms that can be booked: occupied rooms are still free on other
+    # dates, rooms under maintenance are hidden.
+    all_rooms = list(
         Room.objects
         .select_related("room_type")
-        .filter(
-            room_type__is_active=True
-        )
-        .exclude(
-            status=Room.Status.MAINTENANCE
-        )
+        .filter(room_type__is_active=True)
+        .exclude(status=Room.Status.MAINTENANCE)
         .order_by("room_number")
     )
-    rooms = all_rooms[:4]
+    rooms = one_room_per_type(all_rooms)[:HOME_ROOMS]
 
-    # Get four available restaurant dishes.
-    # Exclude dishes belonging to inactive categories.
-    menu_items = (
+    # Dishes staff marked as featured; if there are fewer than four, the
+    # rest of the row is filled with dishes that have a photo, then others.
+    dishes = (
         MenuItem.objects
         .select_related("category")
-        .filter(
-            is_available=True,
-            category__is_active=True
-        )
-        .order_by("category__name", "name")[:4]
+        .filter(is_available=True, category__is_active=True)
     )
+    menu_items = list(dishes.filter(is_featured=True).order_by("category__name", "name")[:HOME_DISHES])
+    if len(menu_items) < HOME_DISHES:
+        extra = (
+            dishes.exclude(pk__in=[d.pk for d in menu_items])
+            .annotate(no_photo=ExpressionWrapper(Q(image=""), output_field=BooleanField()))
+            .order_by("no_photo", "category__name", "name")
+        )
+        menu_items += list(extra[:HOME_DISHES - len(menu_items)])
 
     context = {
         "rooms": rooms,
