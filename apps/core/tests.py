@@ -224,3 +224,46 @@ class BrevoBackendTests(SimpleTestCase):
             self.assertEqual(
                 BrevoEmailBackend(api_key="k", fail_silently=True).send_messages([message]), 0
             )
+
+
+class SeedDemoTests(TestCase):
+    def test_without_yes_nothing_changes(self):
+        guest = get_user_model().objects.create_user(
+            username=f"g_{uuid4().hex[:8]}", email=f"g_{uuid4().hex[:8]}@example.com", password="x"
+        )
+        call_command("seed_demo", stdout=mock.MagicMock())
+        self.assertTrue(get_user_model().objects.filter(pk=guest.pk).exists())
+        self.assertFalse(Room.objects.filter(room_number="401").exists())
+
+    def test_needs_a_password(self):
+        with mock.patch.dict("os.environ", {"DEMO_PASSWORD": ""}):
+            with self.assertRaises(CommandError):
+                call_command("seed_demo", yes=True, stdout=mock.MagicMock())
+
+    def test_builds_the_demo_and_can_run_again(self):
+        User = get_user_model()
+        admin = User.objects.create_superuser(
+            username=f"a_{uuid4().hex[:8]}", email=f"a_{uuid4().hex[:8]}@example.com", password="x"
+        )
+        guest = User.objects.create_user(
+            username=f"g_{uuid4().hex[:8]}", email=f"g_{uuid4().hex[:8]}@example.com", password="x"
+        )
+        for _ in range(2):
+            call_command("seed_demo", yes=True, password="demo-pass-123", stdout=mock.MagicMock())
+            self.assertEqual(Room.objects.count(), 10)
+            self.assertEqual(MenuItem.objects.count(), 19)
+            self.assertEqual(Reservation.objects.count(), 10)
+            self.assertEqual(TableReservation.objects.count(), 9)
+            self.assertEqual(Order.objects.count(), 8)
+        self.assertTrue(User.objects.filter(pk=admin.pk).exists())
+        self.assertFalse(User.objects.filter(pk=guest.pk).exists())
+        self.assertTrue(User.objects.get(username="demo-frontdesk").check_password("demo-pass-123"))
+        self.assertEqual(Room.objects.get(room_number="201").status, Room.Status.OCCUPIED)
+        delivery = Order.objects.get(fulfillment_type="DELIVERY", status="PENDING")
+        self.assertEqual(delivery.total_amount, Decimal("1360.00"))  # 2x450 + 2x180 + 100
+
+    def test_demo_guests_are_never_emailed(self):
+        from apps.core.notifications import deliverable
+
+        self.assertFalse(deliverable("anisha@demo.abchotel.example"))
+        self.assertTrue(deliverable("guest@gmail.com"))

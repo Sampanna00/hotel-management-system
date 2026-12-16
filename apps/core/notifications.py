@@ -119,9 +119,16 @@ def _reference(obj):
     return obj.booking_number, reverse("accounts:bookings")
 
 
+def deliverable(email):
+    """False for the reserved .example domain the demo guests use: mail sent
+    there can only bounce, which hurts the sender's reputation."""
+    domain = email.rpartition("@")[2].lower().rstrip(".")
+    return bool(domain) and domain != "example" and not domain.endswith(".example")
+
+
 def _send(request, obj, subject, text, details=()):
     customer = obj.customer
-    if not customer.email:
+    if not customer.email or not deliverable(customer.email):
         return False
     number, link_url = _reference(obj)
     body = render_to_string("core/email/guest_update.txt", {

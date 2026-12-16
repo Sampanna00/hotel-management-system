@@ -96,6 +96,18 @@ terminal.
   Gmail, an App Password: Google Account > Security > 2-Step Verification >
   App passwords).
 
+## Demo data
+
+    python manage.py seed_demo          # shows what would be deleted
+    python manage.py seed_demo --yes    # resets to the demo hotel
+
+Deletes every guest account, booking and order and fills in a demo hotel
+(rooms, menu, tables, delivery zones, sample bookings and orders dated
+around today). Admin and staff accounts are kept. It also creates the demo
+logins `demo-guest`, `demo-frontdesk` and `demo-kitchen`, with the password
+from `DEMO_PASSWORD`. Demo guests use `.example` addresses, which are never
+emailed.
+
 ## Deploying
 
 The live site runs with `DEBUG=False`, which turns on HTTPS-only cookies and
