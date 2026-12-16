@@ -723,3 +723,14 @@ a.dash__btn{display:inline-block}
 @media (max-width:860px){
   .dining__imgs{margin-top:-1.5rem}
 }
+
+/* Room search on phones: date boxes need a full row, and no field may
+   push past the box. iOS draws date inputs centred and can collapse them. */
+.finder__f{min-width:0}
+.finder__f input,.finder__f select{min-width:0;max-width:100%}
+.finder__f input[type=date]{-webkit-appearance:none;appearance:none;min-height:1.6em;display:block}
+.finder__f input[type=date]::-webkit-date-and-time-value{text-align:left}
+@media (max-width:560px){
+  .finder .finder__f:nth-child(-n+2){grid-column:1/-1;border-right:0;border-bottom:1px dashed rgba(22,18,14,.4)}
+  .finder .finder__f:nth-child(4){border-right:0}
+}
