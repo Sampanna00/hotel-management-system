@@ -177,3 +177,50 @@ class SeoTests(TestCase):
         self.dish.save()
         body = self.client.get(reverse("restaurant:menu")).content.decode()
         self.assertNotIn("<script>alert(1)", body)
+
+
+class BrevoBackendTests(SimpleTestCase):
+    def _send(self, message, status=201):
+        from apps.core.email_backends import BrevoEmailBackend
+
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        with mock.patch("urllib.request.urlopen", return_value=response) as urlopen:
+            sent = BrevoEmailBackend(api_key="test-key").send_messages([message])
+        return sent, urlopen
+
+    def test_sends_the_message_to_brevo(self):
+        import json
+
+        message = mail.EmailMessage(
+            "Your booking", "See you soon.", "ABC Hotel <stay@example.com>",
+            ["Guest <guest@example.com>"], reply_to=["desk@example.com"],
+        )
+        sent, urlopen = self._send(message)
+        self.assertEqual(sent, 1)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(request.get_header("Api-key"), "test-key")
+        body = json.loads(request.data)
+        self.assertEqual(body["sender"], {"name": "ABC Hotel", "email": "stay@example.com"})
+        self.assertEqual(body["to"], [{"name": "Guest", "email": "guest@example.com"}])
+        self.assertEqual(body["replyTo"], {"email": "desk@example.com"})
+        self.assertEqual(body["subject"], "Your booking")
+        self.assertEqual(body["textContent"], "See you soon.")
+
+    def test_a_refused_email_raises_unless_silent(self):
+        import io
+        import urllib.error
+
+        from apps.core.email_backends import BrevoEmailBackend
+
+        error = urllib.error.HTTPError(
+            "url", 400, "Bad Request", {}, io.BytesIO(b'{"message":"sender not valid"}')
+        )
+        message = mail.EmailMessage("Hi", "Body", "a@example.com", ["b@example.com"])
+        with mock.patch("urllib.request.urlopen", side_effect=error):
+            with self.assertRaisesMessage(RuntimeError, "sender not valid"):
+                BrevoEmailBackend(api_key="k").send_messages([message])
+            self.assertEqual(
+                BrevoEmailBackend(api_key="k", fail_silently=True).send_messages([message]), 0
+            )

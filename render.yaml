@@ -40,3 +40,9 @@ services:
         sync: false
       - key: SUPABASE_S3_SECRET_ACCESS_KEY
         sync: false
+      # Email through Brevo (Render's free plan blocks SMTP). Without a key,
+      # emails only appear in the Render logs.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false

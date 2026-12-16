@@ -249,11 +249,17 @@ LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # ── Email ──
-# With EMAIL_HOST_USER set in .env, real email is sent.
-# Without it, emails are printed in the runserver terminal.
+# BREVO_API_KEY set: real email through Brevo's web API (works on hosts
+# that block SMTP, like Render's free plan). Needs DEFAULT_FROM_EMAIL to be
+# a sender verified in Brevo.
+# Otherwise, EMAIL_HOST_USER set: real email through SMTP (e.g. Gmail).
+# Neither: emails are printed in the runserver terminal.
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 
-if EMAIL_HOST_USER:
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "apps.core.email_backends.BrevoEmailBackend"
+elif EMAIL_HOST_USER:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ.get("EMAIL_HOST") or "smtp.gmail.com"
     EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or 587)
@@ -267,7 +273,7 @@ else:
 # Don't let a slow mail server hang the sign-up page.
 EMAIL_TIMEOUT = 10
 
-# Transactional services need a verified sender here. Gmail can leave it unset.
+# Brevo needs a verified sender here. Gmail can leave it unset.
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or (
     f"ABC Hotel <{EMAIL_HOST_USER or 'noreply@abchotel.example'}>"
 )

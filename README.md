@@ -84,9 +84,17 @@ Then copy any photos you have locally into the bucket:
 
 ## Email
 
-With `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` in `.env` (for Gmail, an App
-Password: Google Account > Security > 2-Step Verification > App passwords),
-real emails are sent. Without them, emails are printed in the terminal.
+Real emails are sent one of two ways; without either, they are printed in the
+terminal.
+
+- **Brevo (used on the live site):** set `BREVO_API_KEY` (Brevo > SMTP & API >
+  API keys) and `DEFAULT_FROM_EMAIL` to a sender you verified in Brevo
+  (Senders, domains & dedicated IPs), e.g. `ABC Hotel <you@example.com>`.
+  It sends over HTTPS, so it works on hosts that block SMTP, like Render's
+  free plan.
+- **SMTP (e.g. Gmail):** set `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` (for
+  Gmail, an App Password: Google Account > Security > 2-Step Verification >
+  App passwords).
 
 ## Deploying
 
