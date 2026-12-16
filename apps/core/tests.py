@@ -355,3 +355,10 @@ class DemoSiteTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("username", form.errors)
         self.assertIn("email", form.errors)
+
+
+class FaviconTests(SimpleTestCase):
+    def test_favicon_redirects_to_the_svg(self):
+        response = self.client.get("/favicon.ico")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].endswith("favicon.svg"))
