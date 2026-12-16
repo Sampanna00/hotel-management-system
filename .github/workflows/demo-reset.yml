@@ -1,0 +1,42 @@
+# Nightly reset of the live demo: puts the demo hotel back and clears the
+# day's bookings and orders (python manage.py seed_demo --yes).
+#
+# Needs these repository secrets (GitHub > Settings > Secrets and variables
+# > Actions): DB_USER, DB_PASSWORD, DB_HOST, DEMO_PASSWORD.
+# Run it by hand from the Actions tab with "Run workflow".
+name: Nightly demo reset
+
+on:
+  schedule:
+    - cron: "15 18 * * *"   # 18:15 UTC = 00:00 in Nepal
+  workflow_dispatch:
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Reset the demo
+        run: python manage.py seed_demo --yes
+        env:
+          # Only used to start Django; nothing is signed with it here.
+          SECRET_KEY: demo-reset-${{ github.run_id }}
+          DB_NAME: postgres
+          DB_PORT: "5432"
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}

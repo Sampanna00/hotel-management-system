@@ -50,6 +50,13 @@
 
   {% block footer %}{% include "includes/footer_compact.html" %}{% endblock %}
 
+  {% if demo_mode %}
+  <aside class="demobar" id="demobar" aria-label="Demo notice">
+    <p><b class="mono">Demo site</b> Bookings and orders are cleared every night, and no real rooms or food are involved.</p>
+    <button class="demobar__close" type="button" aria-label="Hide the demo notice">&times;</button>
+  </aside>
+  {% endif %}
+
   {# Libraries (classic scripts) #}
   {% comment %}Switched off; the vendor files aren't in static/js/vendor yet.
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>

@@ -131,3 +131,22 @@ if (flash) {
     setTimeout(() => flash.remove(), 600);
   }, 6000);
 }
+
+/* ── Demo: one-tap demo logins, and a notice that can be hidden ── */
+$$('[data-demo-user]').forEach(btn => btn.addEventListener('click', () => {
+  const form = btn.closest('.authbox').querySelector('form');
+  form.querySelector('[name="username"]').value = btn.dataset.demoUser;
+  form.querySelector('[name="password"]').value = btn.dataset.demoPass;
+  form.submit();
+}));
+
+const demobar = $('#demobar');
+if (demobar) {
+  let hidden = false;
+  try { hidden = sessionStorage.getItem('demobar') === 'hidden'; } catch (e) {}
+  if (hidden) demobar.hidden = true;
+  $('.demobar__close', demobar).addEventListener('click', () => {
+    demobar.hidden = true;
+    try { sessionStorage.setItem('demobar', 'hidden'); } catch (e) {}
+  });
+}

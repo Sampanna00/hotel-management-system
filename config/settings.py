@@ -88,6 +88,13 @@ SITE_DESCRIPTION = os.environ.get(
 HOTEL_CHECKIN_TIME = "14:00"
 HOTEL_CHECKOUT_TIME = "11:00"
 
+# ── Demo site ──
+# DEMO_MODE=True shows a "this is a demo" notice on every page and the demo
+# logins (with DEMO_PASSWORD) on the login page. "python manage.py
+# seed_demo --yes" creates those logins; on the live demo it runs nightly.
+DEMO_MODE = os.environ.get("DEMO_MODE") == "True"
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "")
+
 # Custom Authentication Model
 AUTH_USER_MODEL = "accounts.CustomUser"     
 

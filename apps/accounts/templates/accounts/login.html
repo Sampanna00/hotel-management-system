@@ -44,6 +44,22 @@
     </form>
     {% endif %}
 
+    {% if demo_logins %}
+    <section class="demologin" aria-labelledby="demologin-title">
+      <h2 class="demologin__title mono" id="demologin-title">Try the demo</h2>
+      <p class="demologin__note">Pick a role to log in. Password for all three: <code>{{ demo_password }}</code></p>
+      <ul class="demologin__list">
+        {% for username, what in demo_logins %}
+        <li>
+          <button class="demologin__btn" type="button" data-demo-user="{{ username }}" data-demo-pass="{{ demo_password }}">
+            <b>{{ username }}</b><span>{{ what }}</span>
+          </button>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
     <p class="authbox__alt">
       Don't have an account?
       <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign up</a>

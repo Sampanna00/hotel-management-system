@@ -39,6 +39,7 @@ def seo(request):
         "canonical_url": site_url + request.path,
         "share_image": site_url + static("images/share-cover.jpg"),
         "noindex": noindex,
+        "demo_mode": settings.DEMO_MODE,
         # Room and dish photos come from Supabase Storage on the live site.
         "media_origin": (
             f"https://{settings.SUPABASE_PROJECT_REF}.supabase.co"

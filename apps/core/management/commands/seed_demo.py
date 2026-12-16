@@ -3,12 +3,15 @@
     python manage.py seed_demo            # show what would be deleted
     python manage.py seed_demo --yes      # do it
 
-Deletes every booking, order and table booking, every guest (customer)
-account, and any room, room type, dish, category, table or delivery zone
-that isn't part of the demo, then fills in the demo set. Admin and staff
-accounts are kept, and the demo staff logins are created or reset. Bookings
-and orders are dated around today, so it can be re-run (e.g. nightly) to
-put the demo back.
+Deletes every booking, order and table booking, and any room, room type,
+dish, category, table or delivery zone that isn't part of the demo, then
+fills in the demo set. Bookings and orders are dated around today, so it is
+re-run nightly to put the demo back.
+
+Accounts: the demo logins and sample guests are recreated. Real people who
+signed up keep their accounts (only their bookings and orders go), unless
+they haven't logged in for --keep-days days (default 30). Admin and staff
+accounts are always kept.
 
 Photos already on rooms and dishes are reused: new rooms take the photo of
 a room of the same type, and dishes keep theirs by name.
@@ -23,7 +26,10 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
+
+from apps.core.demo import DEMO_DOMAIN
 
 from apps.hotel.models import Room, RoomType
 from apps.reservations.models import Reservation
@@ -138,7 +144,6 @@ GUESTS = [
     ("lukas", "Lukas", "Weber", "+49 151 00000106"),
 ]
 
-DEMO_DOMAIN = "demo.abchotel.example"
 
 
 class Command(BaseCommand):
@@ -147,20 +152,23 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--yes", action="store_true", help="Actually delete and refill.")
         parser.add_argument("--password", help="Password for the demo logins (default: DEMO_PASSWORD).")
+        parser.add_argument("--keep-days", type=int, default=30,
+                            help="Delete real guest accounts unused for this many days (default 30).")
 
-    def handle(self, *args, yes=False, password=None, **options):
+    def handle(self, *args, yes=False, password=None, keep_days=30, **options):
         password = password or os.environ.get("DEMO_PASSWORD", "")
+        self.keep_days = keep_days
         doomed = {
             "room bookings": Reservation.objects.count(),
             "food orders": Order.objects.count(),
             "table bookings": TableReservation.objects.count(),
-            "guest accounts": User.objects.filter(role=Role.CUSTOMER, is_superuser=False).count(),
+            f"guest accounts unused for {keep_days} days": self._stale_guests().count(),
         }
         summary = ", ".join(f"{n} {what}" for what, n in doomed.items())
         if not yes:
             self.stdout.write(
                 f"This would delete {summary}, and replace the rooms, menu, tables and "
-                "delivery zones with the demo set. Admin and staff accounts are kept.\n"
+                "delivery zones with the demo set. Other accounts are kept.\n"
                 "Run again with --yes to do it."
             )
             return
@@ -186,12 +194,26 @@ class Command(BaseCommand):
 
     # ── Steps ──
 
+    def _guests(self):
+        return User.objects.filter(role=Role.CUSTOMER, is_superuser=False)
+
+    def _stale_guests(self):
+        """Real guests who haven't logged in (or, if they never did, signed
+        up) within keep_days."""
+        cutoff = timezone.now() - datetime.timedelta(days=self.keep_days)
+        return (
+            self._guests()
+            .exclude(email__iendswith="@" + DEMO_DOMAIN)
+            .filter(Q(last_login__lt=cutoff) | Q(last_login__isnull=True, date_joined__lt=cutoff))
+        )
+
     def _clear(self):
         OrderItem.objects.all().delete()
         Order.objects.all().delete()
         TableReservation.objects.all().delete()
         Reservation.objects.all().delete()
-        User.objects.filter(role=Role.CUSTOMER, is_superuser=False).delete()
+        self._stale_guests().delete()
+        self._guests().filter(email__iendswith="@" + DEMO_DOMAIN).delete()
 
     def _rooms(self):
         # Remember the photos before anything changes: by room number, and
@@ -284,7 +306,7 @@ class Command(BaseCommand):
             demo[username] = user
         guests = {}
         for key, first, last, phone in GUESTS:
-            user = User(username=f"guest-{key}", email=f"{key}@{DEMO_DOMAIN}",
+            user = User(username=f"demo-guest-{key}", email=f"{key}@{DEMO_DOMAIN}",
                         first_name=first, last_name=last, phone_number=phone,
                         role=Role.CUSTOMER, email_verified=True)
             user.set_unusable_password()

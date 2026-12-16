@@ -6,6 +6,8 @@ from django.contrib.auth.forms import (
 )
 from django.core.exceptions import ValidationError
 
+from apps.core.demo import DEMO_USERNAME_PREFIX, deliverable
+
 from .models import CustomUser
 
 
@@ -75,10 +77,15 @@ class RegisterForm(UserCreationForm):
         # An "@" in a username could collide with someone's email at login.
         if "@" in username:
             raise ValidationError("Usernames can't contain the @ symbol.")
+        # Kept for the demo accounts, which the nightly reset recreates.
+        if username.lower().startswith(DEMO_USERNAME_PREFIX):
+            raise ValidationError("Please pick a username that doesn't start with \"demo-\".")
         return username
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
+        if not deliverable(email):
+            raise ValidationError("Please use an email address that can receive mail.")
         if CustomUser.objects.filter(email__iexact=email).exists():
             raise ValidationError("An account with this email already exists.")
         return email
@@ -96,6 +103,11 @@ class RegisterForm(UserCreationForm):
 
 class ResetRequestForm(PasswordResetForm):
     """Ask for the email address to send a reset link to."""
+
+    def get_users(self, email):
+        # Demo accounts can't reset their password (and their address can't
+        # receive mail anyway); the page looks the same either way.
+        return (user for user in super().get_users(email) if deliverable(user.email))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

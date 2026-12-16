@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.management import CommandError, call_command
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -256,14 +256,37 @@ class SeedDemoTests(TestCase):
             self.assertEqual(TableReservation.objects.count(), 9)
             self.assertEqual(Order.objects.count(), 8)
         self.assertTrue(User.objects.filter(pk=admin.pk).exists())
-        self.assertFalse(User.objects.filter(pk=guest.pk).exists())
+        self.assertTrue(User.objects.filter(pk=guest.pk).exists())  # signed up just now
         self.assertTrue(User.objects.get(username="demo-frontdesk").check_password("demo-pass-123"))
         self.assertEqual(Room.objects.get(room_number="201").status, Room.Status.OCCUPIED)
         delivery = Order.objects.get(fulfillment_type="DELIVERY", status="PENDING")
         self.assertEqual(delivery.total_amount, Decimal("1360.00"))  # 2x450 + 2x180 + 100
 
+    def test_real_accounts_stay_but_lose_their_bookings_unless_unused(self):
+        User = get_user_model()
+        call_command("seed_demo", yes=True, password="demo-pass-123", stdout=mock.MagicMock())
+        recent = User.objects.create_user(
+            username=f"r_{uuid4().hex[:8]}", email=f"r_{uuid4().hex[:8]}@example.com", password="x"
+        )
+        recent.last_login = timezone.now() - datetime.timedelta(days=3)
+        recent.save()
+        stale = User.objects.create_user(
+            username=f"s_{uuid4().hex[:8]}", email=f"s_{uuid4().hex[:8]}@example.com", password="x"
+        )
+        User.objects.filter(pk=stale.pk).update(date_joined=timezone.now() - datetime.timedelta(days=40))
+        room = Room.objects.get(room_number="103")
+        start = timezone.localdate() + datetime.timedelta(days=20)
+        Reservation.objects.create(customer=recent, room=room, guests=1, check_in=start,
+                                   check_out=start + datetime.timedelta(days=1))
+
+        call_command("seed_demo", yes=True, password="demo-pass-123", stdout=mock.MagicMock())
+        self.assertTrue(User.objects.filter(pk=recent.pk).exists())
+        self.assertFalse(Reservation.objects.filter(customer=recent).exists())
+        self.assertFalse(User.objects.filter(pk=stale.pk).exists())
+        self.assertEqual(User.objects.filter(username__startswith="demo-guest-").count(), 6)
+
     def test_demo_guests_are_never_emailed(self):
-        from apps.core.notifications import deliverable
+        from apps.core.demo import deliverable
 
         self.assertFalse(deliverable("anisha@demo.abchotel.example"))
         self.assertTrue(deliverable("guest@gmail.com"))
@@ -297,3 +320,38 @@ class HomePickTests(TestCase):
         self.star.save()
         dishes = self.client.get(reverse("core:home")).context["menu_items"]
         self.assertNotIn(self.star, dishes)
+
+
+class DemoSiteTests(TestCase):
+    @override_settings(DEMO_MODE=True, DEMO_PASSWORD="demo-pass-123")
+    def test_demo_mode_shows_the_notice_and_logins(self):
+        self.assertContains(self.client.get(reverse("core:home")), 'id="demobar"')
+        login = self.client.get(reverse("accounts:login"))
+        self.assertContains(login, 'data-demo-user="demo-frontdesk"')
+        self.assertContains(login, "demo-pass-123")
+
+    @override_settings(DEMO_MODE=False, DEMO_PASSWORD="demo-pass-123")
+    def test_no_notice_or_logins_without_demo_mode(self):
+        self.assertNotContains(self.client.get(reverse("core:home")), 'id="demobar"')
+        self.assertNotContains(self.client.get(reverse("accounts:login")), "demo-pass-123")
+
+    def test_demo_accounts_cannot_reset_their_password(self):
+        from apps.accounts.forms import ResetRequestForm
+
+        get_user_model().objects.create_user(
+            username=f"demo-x{uuid4().hex[:6]}", email="x@demo.abchotel.example", password="x",
+            email_verified=True,
+        )
+        self.assertEqual(list(ResetRequestForm().get_users("x@demo.abchotel.example")), [])
+
+    def test_sign_up_refuses_demo_names_and_example_addresses(self):
+        from apps.accounts.forms import RegisterForm
+
+        form = RegisterForm(data={
+            "username": "demo-kitchen", "first_name": "A", "last_name": "B",
+            "email": "someone@demo.abchotel.example", "phone_number": "",
+            "password1": "a-Long-pass-9876", "password2": "a-Long-pass-9876",
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn("username", form.errors)
+        self.assertIn("email", form.errors)

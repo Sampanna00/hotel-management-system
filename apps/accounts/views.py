@@ -1,6 +1,7 @@
 import time
 from apps.reservations.rules import can_cancel
 from apps.restaurant.rules import can_cancel_order, can_cancel_table
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -14,6 +15,8 @@ from django.utils.crypto import salted_hmac
 from django.utils.encoding import force_str
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
 from django.views.decorators.http import require_POST
+
+from apps.core.demo import DEMO_LOGINS
 
 from .emails import send_verification_email
 from .forms import LoginForm, RegisterForm, ResetRequestForm
@@ -48,6 +51,13 @@ class SignInView(LoginView):
     template_name = "accounts/login.html"
     authentication_form = LoginForm
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if settings.DEMO_MODE and settings.DEMO_PASSWORD:
+            context["demo_logins"] = DEMO_LOGINS
+            context["demo_password"] = settings.DEMO_PASSWORD
+        return context
 
     def form_valid(self, form):
         response = super().form_valid(form)

@@ -17,6 +17,7 @@ from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from apps.core.demo import deliverable
 from apps.reservations.models import Reservation
 from apps.restaurant.models import Order, TableReservation
 
@@ -117,13 +118,6 @@ def _reference(obj):
     if isinstance(obj, Order):
         return obj.order_number, reverse("restaurant:order_detail", args=[obj.order_number])
     return obj.booking_number, reverse("accounts:bookings")
-
-
-def deliverable(email):
-    """False for the reserved .example domain the demo guests use: mail sent
-    there can only bounce, which hurts the sender's reputation."""
-    domain = email.rpartition("@")[2].lower().rstrip(".")
-    return bool(domain) and domain != "example" and not domain.endswith(".example")
 
 
 def _send(request, obj, subject, text, details=()):

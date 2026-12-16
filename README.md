@@ -101,12 +101,24 @@ terminal.
     python manage.py seed_demo          # shows what would be deleted
     python manage.py seed_demo --yes    # resets to the demo hotel
 
-Deletes every guest account, booking and order and fills in a demo hotel
-(rooms, menu, tables, delivery zones, sample bookings and orders dated
-around today). Admin and staff accounts are kept. It also creates the demo
-logins `demo-guest`, `demo-frontdesk` and `demo-kitchen`, with the password
-from `DEMO_PASSWORD`. Demo guests use `.example` addresses, which are never
-emailed.
+Clears every booking and order and fills in a demo hotel (rooms, menu,
+tables, delivery zones, sample bookings and orders dated around today).
+People who signed up keep their accounts; accounts unused for 30 days
+(`--keep-days`) are deleted. Admin and staff accounts are always kept.
+
+It also creates the demo logins `demo-guest`, `demo-frontdesk` and
+`demo-kitchen`, with the password from `DEMO_PASSWORD`. Demo accounts use
+`.example` addresses: they are never emailed and can't reset their
+password, and sign-up refuses usernames starting with `demo-`.
+
+With `DEMO_MODE=True` every page shows a small "demo site" notice and the
+login page lists the demo logins.
+
+**Nightly reset:** `.github/workflows/demo-reset.yml` runs
+`seed_demo --yes` every night at 00:00 Nepal time. It needs the repository
+secrets `DB_USER`, `DB_PASSWORD`, `DB_HOST` and `DEMO_PASSWORD`
+(GitHub > Settings > Secrets and variables > Actions). Run it by hand from
+the Actions tab.
 
 ## Deploying
 

@@ -46,3 +46,8 @@ services:
         sync: false
       - key: DEFAULT_FROM_EMAIL
         sync: false
+      # Demo site: shows the demo notice and the demo logins on the login page.
+      - key: DEMO_MODE
+        value: "True"
+      - key: DEMO_PASSWORD
+        sync: false
