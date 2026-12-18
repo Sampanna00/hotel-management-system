@@ -1,5 +1,7 @@
 # ABC Hotel
 
+[![Tests](https://github.com/Sampanna00/hotel-management-system/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Sampanna00/hotel-management-system/actions/workflows/tests.yml)
+
 A hotel and restaurant website built with Django: guests book rooms and
 tables and order food online; staff handle everything from a dashboard.
 
@@ -64,6 +66,9 @@ tables and order food online; staff handle everything from a dashboard.
 
 Tests run against a separate test database on the same server, so they take a
 few minutes. `--keepdb` reuses it between runs instead of rebuilding it.
+
+GitHub also runs them on every push and pull request
+(`.github/workflows/tests.yml`), with its own temporary database.
 
 ## Photo storage
 
