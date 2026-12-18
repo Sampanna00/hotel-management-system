@@ -82,8 +82,8 @@ INSTALLED_APPS = [
 SITE_NAME = os.environ.get("SITE_NAME", "ABC Hotel")
 SITE_DESCRIPTION = os.environ.get(
     "SITE_DESCRIPTION",
-    "A small hotel and kitchen with the lights left on: book a room, "
-    "order Nepali food or reserve a table online.",
+    "A small hotel with a Nepali kitchen: book a room, "
+    "order food or reserve a table online.",
 )
 HOTEL_CHECKIN_TIME = "14:00"
 HOTEL_CHECKOUT_TIME = "11:00"

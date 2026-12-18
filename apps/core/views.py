@@ -4,6 +4,7 @@ from django.shortcuts import render
 
 from apps.hotel.models import Room
 
+from .photo_credits import PHOTO_CREDITS
 from .seo import hotel_schema
 from apps.restaurant.models import MenuItem
 
@@ -68,3 +69,7 @@ def home(request):
         "core/home.html",
         context
     )
+
+
+def photo_credits(request):
+    return render(request, "core/photo_credits.html", {"credits": PHOTO_CREDITS})
