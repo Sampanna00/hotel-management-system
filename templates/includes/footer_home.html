@@ -15,17 +15,15 @@
   <div class="foot__grid">
     <div>
       <p class="mono label">Find us</p>
-      <p>00 Street Name<br>Your City</p>
-      <p><a class="link" href="https://maps.google.com" target="_blank" rel="noopener">Open in maps ↗</a></p>
+      <p>{{ hotel.street }}<br>{{ hotel.city }}</p>
+      <p><a class="link" href="{{ hotel.map_url }}" target="_blank" rel="noopener">Open in maps ↗</a></p>
     </div>
 
     <div>
       <p class="mono label">Hours</p>
       <ul class="foot__hours">
         <li><span>Reception</span><i></i><b>Always</b></li>
-        <li><span>Breakfast</span><i></i><b>07:00 – 10:30</b></li>
-        <li><span>Lunch</span><i></i><b>12:00 – 14:30</b></li>
-        <li><span>Dinner</span><i></i><b>18:30 – 22:30</b></li>
+{% include "includes/meal_hours.html" %}
       </ul>
     </div>
 
@@ -39,15 +37,15 @@
 
     <div>
       <p class="mono label">Talk to us</p>
-      <p><a href="tel:+000000000000">+00 000 000 000</a></p>
-      <p><a href="mailto:stay@abchotel.example">stay@abchotel.example</a></p>
-      <p><a href="#">Instagram</a></p>
-      <p><a href="#">Facebook</a></p>
+      <p><a href="tel:{{ hotel.phone_link }}">{{ hotel.phone }}</a></p>
+      <p><a href="mailto:{{ hotel.email }}">{{ hotel.email }}</a></p>
+      {% if hotel.instagram_url %}<p><a href="{{ hotel.instagram_url }}" target="_blank" rel="noopener">Instagram</a></p>{% endif %}
+      {% if hotel.facebook_url %}<p><a href="{{ hotel.facebook_url }}" target="_blank" rel="noopener">Facebook</a></p>{% endif %}
     </div>
   </div>
 
   <div class="foot__bar mono">
-    <span>© {% now "Y" %} ABC Hotel</span>
+    <span>© {% now "Y" %} {{ hotel.name }}</span>
     <nav aria-label="Legal">
       <a href="#">Privacy</a>
       <a href="#">Terms</a>

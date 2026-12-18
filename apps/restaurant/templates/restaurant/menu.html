@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
 {% load seo %}
-{% block title %}Menu: Nepali food to eat in, take away or deliver · {{ site_name }}{% endblock %}
-{% block description %}The {{ site_name }} kitchen menu with prices: Nepali sets, grills and more. Order online for dine-in, takeaway or delivery, or book a table.{% endblock %}
-{% block share_title %}The {{ site_name }} menu{% endblock %}
+{% block title %}Menu: {{ hotel.cuisine }} food to eat in, take away or deliver · {{ hotel.name }}{% endblock %}
+{% block description %}The {{ hotel.name }} kitchen menu with prices: {{ hotel.cuisine }} sets, grills and more. Order online for dine-in, takeaway or delivery, or book a table.{% endblock %}
+{% block share_title %}The {{ hotel.name }} menu{% endblock %}
 {% block structured_data %}{% jsonld schema %}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
@@ -43,7 +43,7 @@
         </div>
 
         <div class="dishrow__side">
-          <span class="dishrow__price mono">Rs. {{ item.price|floatformat:"0g" }}</span>
+          <span class="dishrow__price mono">{{ item.price|money }}</span>
           <form method="post" action="{% url 'restaurant:cart_add' %}" data-cart-add>
             {% csrf_token %}
             <input type="hidden" name="item" value="{{ item.pk }}">
@@ -68,7 +68,7 @@
   <p class="orderbar__sum">
     <span class="mono">Your order</span>
     <span data-cart-dishes>{{ cart_count }} dish{{ cart_count|pluralize:"es" }}</span>
-    · Rs. <span data-cart-subtotal>{{ cart_subtotal|floatformat:"0g" }}</span>
+    · {{ hotel.currency_prefix }}<span data-cart-subtotal>{{ cart_subtotal|amount }}</span>
   </p>
   <a class="btn btn--rust" href="{% url 'restaurant:cart' %}">View order <span aria-hidden="true">→</span></a>
 </aside>

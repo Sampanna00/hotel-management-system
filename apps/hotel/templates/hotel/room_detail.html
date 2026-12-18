@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
 {% load seo %}
-{% block title %}{{ room.room_type.name }}, room {{ room.room_number }} · {{ site_name }}{% endblock %}
-{% block description %}{{ room.room_type.name }} room {{ room.room_number }} at {{ site_name }}: sleeps {{ room.room_type.max_occupancy }}, Rs. {{ room.price_per_night|floatformat:"0g" }} a night. {{ room.description|default:room.room_type.description|truncatechars:90 }}{% endblock %}
-{% block share_title %}{{ room.room_type.name }}, room {{ room.room_number }} · Rs. {{ room.price_per_night|floatformat:"0g" }} a night{% endblock %}
+{% block title %}{{ room.room_type.name }}, room {{ room.room_number }} · {{ hotel.name }}{% endblock %}
+{% block description %}{{ room.room_type.name }} room {{ room.room_number }} at {{ hotel.name }}: sleeps {{ room.room_type.max_occupancy }}, {{ room.price_per_night|money }} a night. {{ room.description|default:room.room_type.description|truncatechars:90 }}{% endblock %}
+{% block share_title %}{{ room.room_type.name }}, room {{ room.room_number }} · {{ room.price_per_night|money }} a night{% endblock %}
 {% block share_image %}{% if room.image %}{{ room.image.url }}{% else %}{{ share_image }}{% endif %}{% endblock %}
 {% block structured_data %}{% jsonld schema %}{% endblock %}
 
@@ -31,7 +31,7 @@
     </p>
 
     <p class="detail__desc">
-      {{ room.description|default:room.room_type.description|default:"A comfortable room at ABC Hotel." }}
+      {% if room.description %}{{ room.description }}{% elif room.room_type.description %}{{ room.room_type.description }}{% else %}A comfortable room at {{ hotel.name }}.{% endif %}
     </p>
 
     {% if room.room_type.amenity_list %}
@@ -44,9 +44,9 @@
 
   <aside class="panel" aria-label="Booking">
     <p class="mono label">From</p>
-    <p class="panel__price">Rs. {{ room.price_per_night|floatformat:"0g" }}<small class="mono"> / night</small></p>
+    <p class="panel__price">{{ room.price_per_night|money }}<small class="mono"> / night</small></p>
 
-    <form class="panel__form" method="get" action="{% url 'hotel:room_detail' room.pk %}" data-price="{{ room.price_per_night|floatformat:'0u' }}">
+    <form class="panel__form" method="get" action="{% url 'hotel:room_detail' room.pk %}" data-price="{{ room.price_per_night|floatformat:'2u' }}">
       <div class="finder__f">
         <label class="mono" for="p-in">Check in</label>
         <input id="p-in" type="date" name="check_in" value="{{ form_in }}" data-checkin required>
@@ -101,7 +101,7 @@
         <h3 class="room__name">{{ r.room_type.name }}</h3>
         <p class="room__meta mono">
           <span>Sleeps {{ r.room_type.max_occupancy }}</span>
-          <span>Rs. {{ r.price_per_night|floatformat:"0g" }} / night</span>
+          <span>{{ r.price_per_night|money }} / night</span>
         </p>
       </div>
     </li>

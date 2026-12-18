@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Rooms and prices · {{ site_name }}{% endblock %}
-{% block description %}See every room at {{ site_name }} with photos, prices per night and how many guests it sleeps. Check your dates and book online.{% endblock %}
-{% block share_title %}Rooms at {{ site_name }}{% endblock %}
+{% block title %}Rooms and prices · {{ hotel.name }}{% endblock %}
+{% block description %}See every room at {{ hotel.name }} with photos, prices per night and how many guests it sleeps. Check your dates and book online.{% endblock %}
+{% block share_title %}Rooms at {{ hotel.name }}{% endblock %}
 
 {% block content %}
 
@@ -64,10 +64,10 @@
         <h2 class="room__name">{{ room.room_type.name }}</h2>
         <p class="room__meta mono">
           <span>Sleeps {{ room.room_type.max_occupancy }}</span>
-          <span>Rs. {{ room.price_per_night|floatformat:"0" }} / night</span>
+          <span>{{ room.price_per_night|money }} / night</span>
         </p>
         <p class="room__desc">
-          {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at ABC Hotel.{% endif %}
+          {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at {{ hotel.name }}.{% endif %}
         </p>
         <a class="link room__link" href="{% url 'hotel:room_detail' room.pk %}{% if query %}?{{ query }}{% endif %}">View room →</a>
       </div>

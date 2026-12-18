@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Checkout · ABC Hotel{% endblock %}
+{% block title %}Checkout · {{ hotel.name }}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
 {% block content %}
@@ -57,9 +57,9 @@
     <h2 class="sumcard__name">Your order</h2>
     <dl class="sumcard__rows">
       {% for line in lines %}
-      <div><dt>{{ line.quantity }} × {{ line.item.name }}</dt><dd>Rs. {{ line.total|floatformat:"0g" }}</dd></div>
+      <div><dt>{{ line.quantity }} × {{ line.item.name }}</dt><dd>{{ line.total|money }}</dd></div>
       {% endfor %}
-      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>Rs. {{ subtotal|floatformat:"0g" }}</dd></div>
+      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>{{ subtotal|money }}</dd></div>
     </dl>
     <p class="book__fine mono">Delivery adds your area's fee shown above.</p>
   </aside>

@@ -1,17 +1,19 @@
 {% load static %}<!doctype html>
 {# Kept standalone on purpose: it must render even when the database or #}
-{# other parts of the site are down, so it uses no shared layout or data. #}
+{# other parts of the site are down, so it uses no shared layout or data (only the hotel settings). #}
+{# Rendered by apps.core.views.server_error. #}
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Something went wrong · ABC Hotel</title>
+  <title>Something went wrong · {{ hotel.name }}</title>
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% if hotel.colour_css %}<style>{{ hotel.colour_css|safe }}</style>{% endif %}
 </head>
 <body class="page-auth">
   <main id="main">
     <div class="authpage">
-      <a class="authpage__logo" href="/" aria-label="ABC Hotel, home">ABC<i>.</i> <span>Hotel</span></a>
+      {% include "includes/auth_logo.html" %}
       <div class="authbox">
         <p class="authbox__sub">Error 500</p>
         <h1 class="authbox__title">Something went wrong</h1>

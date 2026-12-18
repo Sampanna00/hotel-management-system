@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Book a table · {{ site_name }} restaurant{% endblock %}
-{% block description %}Reserve a table at the {{ site_name }} restaurant for lunch or dinner. Pick a date, time and party size; we confirm by email.{% endblock %}
-{% block share_title %}Book a table at {{ site_name }}{% endblock %}
+{% block title %}Book a table · {{ hotel.name }} restaurant{% endblock %}
+{% block description %}Reserve a table at the {{ hotel.name }} restaurant for lunch or dinner. Pick a date, time and party size; we confirm by email.{% endblock %}
+{% block share_title %}Book a table at {{ hotel.name }}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
 {% block content %}
@@ -52,8 +52,7 @@
     <h2 class="sumcard__name">Opening hours</h2>
     <p class="mono sumcard__meta">Parties of up to 20 online</p>
     <dl class="sumcard__rows">
-      <div><dt class="mono">Lunch</dt><dd>12:00 – 14:30</dd></div>
-      <div><dt class="mono">Dinner</dt><dd>18:30 – 22:30</dd></div>
+      {% for meal in hotel.meals %}{% if meal.name != "Breakfast" %}<div><dt class="mono">{{ meal.name }}</dt><dd>{{ meal.opens }} – {{ meal.closes }}</dd></div>{% endif %}{% endfor %}
       <div><dt class="mono">Larger groups</dt><dd>Please call us</dd></div>
     </dl>
   </aside>

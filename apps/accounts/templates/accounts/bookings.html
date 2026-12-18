@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}My bookings · ABC Hotel{% endblock %}
+{% block title %}My bookings · {{ hotel.name }}{% endblock %}
 
 {% block content %}
 <section class="pagehead">
@@ -19,7 +19,7 @@
         <p class="trip__meta mono">
           Room {{ r.room.room_number }} · {{ r.check_in|date:"j M Y" }} to {{ r.check_out|date:"j M Y" }}
           · {{ r.number_of_nights }} night{{ r.number_of_nights|pluralize }} · {{ r.guests }} guest{{ r.guests|pluralize }}
-          · Rs. {{ r.total_amount|floatformat:"0g" }}
+          · {{ r.total_amount|money }}
         </p>
         <p><a class="link" href="{% url 'reservations:confirmation' r.booking_number %}">View details</a></p>
       </div>
@@ -83,7 +83,7 @@
         <h2 class="trip__name">{{ o.get_fulfillment_type_display }}</h2>
         <p class="trip__meta mono">
           {{ o.created_at|date:"j M Y, H:i" }} · {{ o.dish_count }} dish{{ o.dish_count|pluralize:"es" }}
-          · Rs. {{ o.total_amount|floatformat:"0g" }}
+          · {{ o.total_amount|money }}
         </p>
         <p><a class="link" href="{% url 'restaurant:order_detail' o.order_number %}">View details</a></p>
       </div>

@@ -1,6 +1,6 @@
 {% with ns=request.resolver_match.namespace url_name=request.resolver_match.url_name %}
 <header class="nav" id="nav">
-  <a class="nav__logo" href="{% url 'core:home' %}" aria-label="ABC Hotel, home">ABC<i>.</i></a>
+  <a class="nav__logo" href="{% url 'core:home' %}" aria-label="{{ hotel.name }}, home">{% if hotel.logo_url %}<img class="logo-img" src="{{ hotel.logo_url }}" alt="">{% else %}{{ hotel.short_name }}<i>.</i>{% endif %}</a>
 
   <nav class="nav__links mono" id="nav-links" aria-label="Primary">
     <a href="{% url 'hotel:room_list' %}"{% if ns == "hotel" or ns == "reservations" %} aria-current="page"{% endif %}>Rooms</a>

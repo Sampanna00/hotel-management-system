@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from apps.core.money import amount
 from apps.core.notifications import notify_received
 from apps.core.seo import menu_schema
 
@@ -249,7 +250,7 @@ def cart_add(request):
             "message": message,
             "in_cart": cart.quantity_of(item.pk),
             "count": cart.count,
-            "subtotal": f"{Cart.subtotal(lines):,.0f}",
+            "subtotal": amount(Cart.subtotal(lines)),
         })
 
     if added:
@@ -274,10 +275,10 @@ def cart_update(request):
         line = next((l for l in lines if l.item.pk == item_id), None)
         return JsonResponse({
             "quantity": line.quantity if line else 0,
-            "line_total": f"{line.total:,.0f}" if line else "0",
+            "line_total": amount(line.total) if line else amount(0),
             "max_quantity": MAX_QUANTITY,
             "count": cart.count,
-            "subtotal": f"{Cart.subtotal(lines):,.0f}",
+            "subtotal": amount(Cart.subtotal(lines)),
         })
     return _back(request, "restaurant:cart")
 

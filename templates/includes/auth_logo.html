@@ -1,0 +1,1 @@
+<a class="authpage__logo" href="/" aria-label="{{ hotel.name }}, home">{% if hotel.logo_url %}<img class="logo-img" src="{{ hotel.logo_url }}" alt="">{% else %}{{ hotel.short_name }}<i>.</i>{% if hotel.name_rest %} <span>{{ hotel.name_rest }}</span>{% endif %}{% endif %}</a>

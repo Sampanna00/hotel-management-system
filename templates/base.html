@@ -4,23 +4,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <title>{% block title %}{{ hotel.name }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ site_description }}{% endblock %}">
   {% if noindex %}<meta name="robots" content="noindex, nofollow">
   {% else %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
 
   {# Link previews (WhatsApp, Facebook, Messenger, X, Slack...) #}
-  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:site_name" content="{{ hotel.name }}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ canonical_url }}">
-  <meta property="og:title" content="{% block share_title %}{{ site_name }}{% endblock %}">
+  <meta property="og:title" content="{% block share_title %}{{ hotel.name }}{% endblock %}">
   <meta property="og:description" content="{% block share_description %}{{ site_description }}{% endblock %}">
   <meta property="og:image" content="{% block share_image %}{{ share_image }}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
-  <meta name="theme-color" content="#16120E">
+  <link rel="icon" href="{% url 'favicon' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% if hotel.app_icon_url %}{{ hotel.app_icon_url }}{% else %}{% static 'images/apple-touch-icon.png' %}{% endif %}">
+  <meta name="theme-color" content="{{ hotel.colours.ink }}">
 
   {% if media_origin %}<link rel="preconnect" href="{{ media_origin }}">{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,10 +30,11 @@
   <script>document.documentElement.classList.add('js')</script>
   {% comment %}<link rel="stylesheet" href="{% static 'css/glass.css' %}">{% endcomment %}
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% if hotel.colour_css %}<style>{{ hotel.colour_css|safe }}</style>{% endif %}
   {% block structured_data %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-currency="{{ hotel.currency_prefix }}" data-decimals="{{ hotel.currency_decimals }}">
   <a class="skip" href="#main">Skip to content</a>
 
 {% block navbar %}{% include "includes/navbar.html" %}{% endblock %}

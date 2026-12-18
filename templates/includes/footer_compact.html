@@ -1,6 +1,6 @@
 <footer class="foot foot--compact">
   <div class="foot__row">
-    <a class="foot__brand" href="/" aria-label="ABC Hotel, home">ABC<i>.</i></a>
+    <a class="foot__brand" href="/" aria-label="{{ hotel.name }}, home">{% if hotel.logo_url %}<img class="logo-img" src="{{ hotel.logo_url }}" alt="">{% else %}{{ hotel.short_name }}<i>.</i>{% endif %}</a>
 
     <nav class="foot__links mono" aria-label="Footer">
       <a href="{% url 'hotel:room_list' %}">Rooms</a>
@@ -10,13 +10,13 @@
     </nav>
 
     <p class="foot__contact mono">
-      <a href="tel:+000000000000">+00 000 000 000</a><br>
-      <a href="mailto:stay@abchotel.example">stay@abchotel.example</a>
+      <a href="tel:{{ hotel.phone_link }}">{{ hotel.phone }}</a><br>
+      <a href="mailto:{{ hotel.email }}">{{ hotel.email }}</a>
     </p>
   </div>
 
   <div class="foot__bar mono">
-    <span>© {% now "Y" %} ABC Hotel · Reception open 24h</span>
+    <span>© {% now "Y" %} {{ hotel.name }} · Reception open 24h</span>
     <nav aria-label="Legal">
       <a href="#">Privacy</a>
       <a href="#">Terms</a>

@@ -1,6 +1,6 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Rooms · Staff · ABC Hotel{% endblock %}
+{% block title %}Rooms · Staff · {{ hotel.name }}{% endblock %}
 
 {% block board %}
 <div class="dash__row">
@@ -28,7 +28,7 @@
         </td>
         <td>{{ room.room_type.name }}</td>
         <td>{{ room.floor|default:"—" }}</td>
-        <td>Rs. {{ room.price_per_night|floatformat:"0g" }}</td>
+        <td>{{ room.price_per_night|money }}</td>
         <td><span class="status status--{% if room.status == 'AVAILABLE' %}confirmed{% elif room.status == 'OCCUPIED' %}checked_in{% else %}cancelled{% endif %} mono">{{ room.get_status_display }}</span></td>
         <td><a class="dash__btn mono" href="{% url 'dashboard:room_edit' room.pk %}">Edit</a></td>
       </tr>

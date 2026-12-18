@@ -18,6 +18,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 
 from apps.core.demo import deliverable
+from apps.core.money import money
 from apps.reservations.models import Reservation
 from apps.restaurant.models import Order, TableReservation
 
@@ -93,7 +94,7 @@ def _received(obj):
                  f"{obj.check_in:%a %d %b %Y} to {obj.check_out:%a %d %b %Y}, "
                  f"{nights} night{'s' if nights != 1 else ''}",
                  f"{obj.guests} guest{'s' if obj.guests != 1 else ''}",
-                 f"Total: Rs. {obj.total_amount:,.0f}"])
+                 f"Total: {money(obj.total_amount)}"])
     if isinstance(obj, TableReservation):
         return ("We've received your table request",
                 "Thanks! The restaurant will check availability and email you "
@@ -101,11 +102,11 @@ def _received(obj):
                 [f"{obj.date:%a %d %b %Y} at {obj.time:%H:%M}",
                  f"{obj.guests} guest{'s' if obj.guests != 1 else ''}"])
     if isinstance(obj, Order):
-        lines = [f"{item.quantity} x {item.item_name}  Rs. {item.line_total:,.0f}"
+        lines = [f"{item.quantity} x {item.item_name}  {money(item.line_total)}"
                  for item in obj.items.all()]
         if obj.delivery_fee:
-            lines.append(f"Delivery  Rs. {obj.delivery_fee:,.0f}")
-        lines += [f"Total: Rs. {obj.total_amount:,.0f} ({obj.get_payment_method_display()})",
+            lines.append(f"Delivery  {money(obj.delivery_fee)}")
+        lines += [f"Total: {money(obj.total_amount)} ({obj.get_payment_method_display()})",
                   obj.get_fulfillment_type_display()]
         return ("We've received your order",
                 "Thanks for your order! We'll email you when the kitchen starts on it.",
@@ -131,9 +132,10 @@ def _send(request, obj, subject, text, details=()):
         "details": details,
         "number": number,
         "link": request.build_absolute_uri(link_url),
+        "hotel": settings.HOTEL,
     })
     try:
-        send_mail(f"{subject} - ABC Hotel", body, settings.DEFAULT_FROM_EMAIL,
+        send_mail(f"{subject} - {settings.SITE_NAME}", body, settings.DEFAULT_FROM_EMAIL,
                   [customer.email], fail_silently=False)
     except Exception:
         logger.exception("Could not email user %s about %s", customer.pk, number)

@@ -16,6 +16,8 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
+from apps.core.money import money
+
 # Pages only meaningful to a logged-in guest or staff member.
 PRIVATE_NAMESPACES = {"accounts", "dashboard", "reservations", "admin"}
 PRIVATE_URL_NAMES = {
@@ -33,7 +35,7 @@ def seo(request):
         or match.url_name in PRIVATE_URL_NAMES
     )
     return {
-        "site_name": settings.SITE_NAME,
+        "hotel": settings.HOTEL,
         "site_description": settings.SITE_DESCRIPTION,
         "site_url": site_url,
         "canonical_url": site_url + request.path,
@@ -65,22 +67,23 @@ def hotel_schema(request, rooms):
     data = {
         "@context": "https://schema.org",
         **_hotel(request),
+        **settings.HOTEL["schema"],
         "description": settings.SITE_DESCRIPTION,
         "image": request.build_absolute_uri(static("images/share-cover.jpg")),
-        "checkinTime": settings.HOTEL_CHECKIN_TIME,
-        "checkoutTime": settings.HOTEL_CHECKOUT_TIME,
-        "currenciesAccepted": "NPR",
+        "checkinTime": settings.HOTEL["checkin_time"],
+        "checkoutTime": settings.HOTEL["checkout_time"],
+        "currenciesAccepted": settings.HOTEL["currency"],
         "paymentAccepted": "Cash",
         "containsPlace": {
             "@type": "Restaurant",
             "name": f"{settings.SITE_NAME} kitchen",
-            "servesCuisine": "Nepali",
+            "servesCuisine": settings.HOTEL["cuisine"],
             "hasMenu": request.build_absolute_uri(reverse("restaurant:menu")),
             "acceptsReservations": request.build_absolute_uri(reverse("restaurant:book_table")),
         },
     }
     if prices:
-        data["priceRange"] = f"Rs. {min(prices):,.0f} – Rs. {max(prices):,.0f} per night"
+        data["priceRange"] = f"{money(min(prices))} – {money(max(prices))} per night"
     return data
 
 
@@ -105,7 +108,7 @@ def menu_schema(request, categories):
         "@type": "Restaurant",
         "name": f"{settings.SITE_NAME} kitchen",
         "url": request.build_absolute_uri(reverse("restaurant:menu")),
-        "servesCuisine": "Nepali",
+        "servesCuisine": settings.HOTEL["cuisine"],
         "containedInPlace": _hotel(request),
         "hasMenu": {
             "@type": "Menu",
@@ -119,7 +122,7 @@ def menu_schema(request, categories):
                             "name": item.name,
                             **({"description": item.description} if item.description else {}),
                             **({"image": _absolute(request, item.image.url)} if item.image else {}),
-                            "offers": {"@type": "Offer", "price": f"{item.price:.2f}", "priceCurrency": "NPR"},
+                            "offers": {"@type": "Offer", "price": f"{item.price:.2f}", "priceCurrency": settings.HOTEL["currency"]},
                         }
                         for item in category.available_items
                     ],

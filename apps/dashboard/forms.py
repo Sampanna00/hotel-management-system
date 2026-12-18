@@ -1,8 +1,11 @@
 from django import forms
+from django.conf import settings
 
 from apps.hotel.models import Room, RoomType
 from apps.reservations.models import Reservation
 from apps.restaurant.models import FoodCategory, MenuItem
+
+CURRENCY = settings.HOTEL["currency_prefix"].strip()
 
 
 class FoodCategoryForm(forms.ModelForm):
@@ -20,7 +23,7 @@ class MenuItemForm(forms.ModelForm):
         labels = {
             "is_available": "Available to order",
             "is_featured": "Featured on the home page",
-            "price": "Price (Rs.)",
+            "price": f"Price ({CURRENCY})",
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
@@ -53,7 +56,7 @@ class RoomForm(forms.ModelForm):
             "description",
             "image",
         )
-        labels = {"price_per_night": "Price per night (Rs.)"}
+        labels = {"price_per_night": f"Price per night ({CURRENCY})"}
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, **kwargs):

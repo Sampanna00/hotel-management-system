@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Order · ABC Hotel{% endblock %}
+{% block title %}Order · {{ hotel.name }}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
 {% block content %}
@@ -47,13 +47,13 @@
       {% endif %}
 
       {% for item in items %}
-      <div><dt>{{ item.quantity }} × {{ item.item_name }}</dt><dd>Rs. {{ item.line_total|floatformat:"0g" }}</dd></div>
+      <div><dt>{{ item.quantity }} × {{ item.item_name }}</dt><dd>{{ item.line_total|money }}</dd></div>
       {% endfor %}
       {% if order.delivery_fee %}
-      <div><dt class="mono">Subtotal</dt><dd>Rs. {{ subtotal|floatformat:"0g" }}</dd></div>
-      <div><dt class="mono">Delivery</dt><dd>Rs. {{ order.delivery_fee|floatformat:"0g" }}</dd></div>
+      <div><dt class="mono">Subtotal</dt><dd>{{ subtotal|money }}</dd></div>
+      <div><dt class="mono">Delivery</dt><dd>{{ order.delivery_fee|money }}</dd></div>
       {% endif %}
-      <div class="sheet__total"><dt class="mono">Total, pay in cash</dt><dd>Rs. {{ order.total_amount|floatformat:"0g" }}</dd></div>
+      <div class="sheet__total"><dt class="mono">Total, pay in cash</dt><dd>{{ order.total_amount|money }}</dd></div>
     </dl>
 
     <div class="done__actions">

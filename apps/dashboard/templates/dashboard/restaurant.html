@@ -1,6 +1,6 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Restaurant · Staff · ABC Hotel{% endblock %}
+{% block title %}Restaurant · Staff · {{ hotel.name }}{% endblock %}
 {% block extra_head %}
 {# Keep the order board current. #}
 <meta http-equiv="refresh" content="60">
@@ -38,7 +38,7 @@
       {% endif %}
 
       <footer class="ticket__foot">
-        <span class="mono" title="{{ o.order_number }}">{{ o.order_number|slice:":12" }} · Rs. {{ o.total_amount|floatformat:"0g" }}</span>
+        <span class="mono" title="{{ o.order_number }}">{{ o.order_number|slice:":12" }} · {{ o.total_amount|money }}</span>
         {% url 'dashboard:order_status' o.order_number as action_url %}
         {% include "dashboard/includes/actions.html" with url=action_url current=o.status actions=o.actions %}
       </footer>

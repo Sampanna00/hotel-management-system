@@ -7,5 +7,5 @@
 Reference: {{ number }}
 See the details here: {{ link }}
 
-ABC Hotel
+{{ hotel.name }}
 {% endautoescape %}

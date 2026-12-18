@@ -1,6 +1,6 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Hotel · Staff · ABC Hotel{% endblock %}
+{% block title %}Hotel · Staff · {{ hotel.name }}{% endblock %}
 {% block extra_head %}
 {# Keep the counts and new requests current. #}
 <meta http-equiv="refresh" content="60">

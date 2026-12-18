@@ -19,11 +19,11 @@ def send_verification_email(request, user):
     link = request.build_absolute_uri(
         reverse("accounts:verify_email", args=[uid, token])
     )
-    body = render_to_string("accounts/email/verify.txt", {"user": user, "link": link})
+    body = render_to_string("accounts/email/verify.txt", {"user": user, "link": link, "hotel": settings.HOTEL})
 
     try:
         send_mail(
-            "Confirm your email - ABC Hotel",
+            f"Confirm your email - {settings.SITE_NAME}",
             body,
             settings.DEFAULT_FROM_EMAIL,
             [user.email],

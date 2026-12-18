@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Your order · ABC Hotel{% endblock %}
+{% block title %}Your order · {{ hotel.name }}{% endblock %}
 {% block footer %}{% include "includes/restaurant_footer.html" %}{% endblock %}
 
 {% block content %}
@@ -19,7 +19,7 @@
       <li class="cartline" data-line>
         <div class="cartline__name">
           <h2>{{ line.item.name }}</h2>
-          <p class="mono">Rs. {{ line.item.price|floatformat:"0g" }} each</p>
+          <p class="mono">{{ line.item.price|money }} each</p>
         </div>
 
         <form class="cartline__qty" method="post" action="{% url 'restaurant:cart_update' %}" data-cart-update>
@@ -33,7 +33,7 @@
                   {% if line.quantity >= max_quantity %}disabled{% endif %}>+</button>
         </form>
 
-        <p class="cartline__total">Rs. <span data-line-total>{{ line.total|floatformat:"0g" }}</span></p>
+        <p class="cartline__total">{{ hotel.currency_prefix }}<span data-line-total>{{ line.total|amount }}</span></p>
 
         <form method="post" action="{% url 'restaurant:cart_update' %}" data-cart-update>
           {% csrf_token %}
@@ -51,7 +51,7 @@
     <h2 class="sumcard__name">Summary</h2>
     <dl class="sumcard__rows">
       <div><dt class="mono">Dishes</dt><dd data-cart-dishes>{{ cart_count }}</dd></div>
-      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>Rs. <span data-cart-subtotal>{{ subtotal|floatformat:"0g" }}</span></dd></div>
+      <div class="sumcard__total"><dt class="mono">Subtotal</dt><dd>{{ hotel.currency_prefix }}<span data-cart-subtotal>{{ subtotal|amount }}</span></dd></div>
     </dl>
     <p class="book__fine mono">Delivery fee, if any, is added at checkout.</p>
     <a class="slip__go" href="{% url 'restaurant:checkout' %}">Checkout <span aria-hidden="true">→</span></a>

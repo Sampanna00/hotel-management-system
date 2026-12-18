@@ -11,10 +11,14 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 #
 from pathlib import Path
+from email.utils import formataddr
 import os
 import sys
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+
+from config.branding import load_hotel
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -78,15 +82,11 @@ INSTALLED_APPS = [
 ]
 
 # ── The hotel ──
-# Shown in page titles, search results, link previews and structured data.
-SITE_NAME = os.environ.get("SITE_NAME", "ABC Hotel")
-SITE_DESCRIPTION = os.environ.get(
-    "SITE_DESCRIPTION",
-    "A small hotel and kitchen with the lights left on: book a room, "
-    "order Nepali food or reserve a table online.",
-)
-HOTEL_CHECKIN_TIME = "14:00"
-HOTEL_CHECKOUT_TIME = "11:00"
+# Name, logo, colours, contact details, currency and opening times, all read
+# from environment variables in config/branding.py.
+HOTEL = load_hotel(os.environ)
+SITE_NAME = HOTEL["name"]
+SITE_DESCRIPTION = HOTEL["description"]
 
 # ── Demo site ──
 # DEMO_MODE=True shows a "this is a demo" notice on every page and the demo
@@ -126,6 +126,8 @@ TEMPLATES = [
                 'apps.dashboard.context_processors.staff',
                 'apps.core.seo.seo',
             ],
+            # |money and |amount work in every template.
+            'builtins': ['apps.core.templatetags.money'],
         },
     },
 ]
@@ -179,7 +181,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'Asia/Kathmandu'
+TIME_ZONE = os.environ.get("HOTEL_TIME_ZONE") or "Asia/Kathmandu"
 
 USE_I18N = True
 
@@ -281,8 +283,8 @@ else:
 EMAIL_TIMEOUT = 10
 
 # Brevo needs a verified sender here. Gmail can leave it unset.
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or (
-    f"ABC Hotel <{EMAIL_HOST_USER or 'noreply@abchotel.example'}>"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or formataddr(
+    (SITE_NAME, EMAIL_HOST_USER or "noreply@abchotel.example")
 )
 
 

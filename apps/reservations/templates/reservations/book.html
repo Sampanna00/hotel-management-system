@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Book {{ room.room_type.name }} · ABC Hotel{% endblock %}
+{% block title %}Book {{ room.room_type.name }} · {{ hotel.name }}{% endblock %}
 
 {% block content %}
 
@@ -65,7 +65,7 @@
     <p class="mono sumcard__meta">Room {{ room.room_number }} · Sleeps {{ room.room_type.max_occupancy }}</p>
 
     <dl class="sumcard__rows">
-      <div><dt class="mono">Per night</dt><dd>Rs. {{ room.price_per_night|floatformat:"0g" }}</dd></div>
+      <div><dt class="mono">Per night</dt><dd>{{ room.price_per_night|money }}</dd></div>
       <div><dt class="mono">Nights</dt><dd data-nights>—</dd></div>
       <div class="sumcard__total"><dt class="mono">Total</dt><dd data-total>—</dd></div>
     </dl>

@@ -1,7 +1,15 @@
-/* ABC Hotel: site.js */
+/* site.js */
 
 const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* A price in the hotel's currency, written like the server's |money filter. */
+const money = n => {
+  const decimals = Number(document.body.dataset.decimals);
+  return document.body.dataset.currency + n.toLocaleString('en-US', {
+    minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  });
+};
 
 /* ── Reveal on scroll ── */
 const io = new IntersectionObserver(
@@ -88,8 +96,7 @@ if (panelForm) {
     if (!inEl.value || !outEl.value) { live.hidden = true; return; }
     const nights = Math.round((new Date(outEl.value) - new Date(inEl.value)) / 86400000);
     if (nights < 1) { live.hidden = true; return; }
-    const total = (nights * price).toLocaleString('en-US');
-    live.textContent = `${nights} night${nights > 1 ? 's' : ''} · about Rs. ${total}`;
+    live.textContent = `${nights} night${nights > 1 ? 's' : ''} · about ${money(nights * price)}`;
     live.hidden = false;
   };
 
@@ -111,7 +118,7 @@ if (booking) {
     const nights = Math.round((new Date(outEl.value) - new Date(inEl.value)) / 86400000);
     if (inEl.value && outEl.value && nights > 0) {
       nightsEl.textContent = nights;
-      totalEl.textContent = 'Rs. ' + Math.round(nights * price).toLocaleString('en-US');
+      totalEl.textContent = money(nights * price);
     } else {
       nightsEl.textContent = '—';
       totalEl.textContent = '—';

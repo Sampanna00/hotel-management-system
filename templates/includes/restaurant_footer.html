@@ -1,21 +1,19 @@
 <footer class="foot foot--food">
   <div class="foot__food">
-    <p class="foot__line">Kitchen open<br><em>until 22:30.</em></p>
+    <p class="foot__line">Kitchen open{% if hotel.kitchen_closes %}<br><em>until {{ hotel.kitchen_closes }}.</em>{% endif %}</p>
 
     <ul class="foot__hours">
-      <li><span>Breakfast</span><i></i><b>07:00 – 10:30</b></li>
-      <li><span>Lunch</span><i></i><b>12:00 – 14:30</b></li>
-      <li><span>Dinner</span><i></i><b>18:30 – 22:30</b></li>
+{% include "includes/meal_hours.html" %}
     </ul>
 
     <div class="foot__actions">
       <a class="btn btn--brass" href="{% url 'restaurant:book_table' %}">Book a table <span aria-hidden="true">→</span></a>
-      <a class="link" href="tel:+000000000000">Call the kitchen</a>
+      <a class="link" href="tel:{{ hotel.phone_link }}">Call the kitchen</a>
     </div>
   </div>
 
   <div class="foot__bar mono">
-    <span>© {% now "Y" %} ABC Hotel</span>
+    <span>© {% now "Y" %} {{ hotel.name }}</span>
     <a href="{% url 'hotel:room_list' %}">Stay with us →</a>
     <a href="#main">Back to top ↑</a>
   </div>

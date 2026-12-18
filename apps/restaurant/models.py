@@ -8,6 +8,8 @@ from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.core.money import money
+
 
 # ============================================================
 # ORDER NUMBER GENERATOR
@@ -791,8 +793,8 @@ class Order(models.Model):
 
         if food_subtotal < minimum_amount:
             raise ValidationError(
-                f"Minimum delivery order is Rs. {minimum_amount}. "
-                f"Your food subtotal is Rs. {food_subtotal}."
+                f"Minimum delivery order is {money(minimum_amount, 2)}. "
+                f"Your food subtotal is {money(food_subtotal, 2)}."
             )
 
     def __str__(self):
@@ -941,7 +943,7 @@ class OrderItem(models.Model):
 
 class DeliveryZone(models.Model):
     """
-    Represents an area where ABC Hotel provides food delivery.
+    Represents an area where the hotel provides food delivery.
 
     Each zone can have its own delivery fee, minimum order
     amount and estimated delivery time.
@@ -1030,18 +1032,6 @@ def generate_table_booking_number():
     Example: TBL-A1B2C3D4E5F67890...
     """
     return f"TBL-{uuid.uuid4().hex.upper()}"
-
-
-# Seating times offered to guests: lunch and dinner.
-TABLE_TIME_SLOTS = (
-    datetime.time(12, 0),
-    datetime.time(13, 0),
-    datetime.time(14, 0),
-    datetime.time(18, 30),
-    datetime.time(19, 30),
-    datetime.time(20, 30),
-    datetime.time(21, 30),
-)
 
 
 class TableReservation(models.Model):

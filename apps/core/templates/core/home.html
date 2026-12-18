@@ -2,8 +2,8 @@
 {% load static %}
 
 {% load seo %}
-{% block title %}{{ site_name }}: hotel rooms, restaurant and table booking{% endblock %}
-{% block share_title %}{{ site_name }}: leave the light on{% endblock %}
+{% block title %}{{ hotel.name }}: hotel rooms, restaurant and table booking{% endblock %}
+{% block share_title %}{{ hotel.name }}: leave the light on{% endblock %}
 {% block structured_data %}{% jsonld schema %}{% endblock %}
 {% block extra_head %}
   {# Start downloading the hero photo straight away: it's the first thing anyone sees. #}
@@ -18,7 +18,7 @@
 {# ═════════ 1. HERO ═════════ #}
 <section class="hero" id="top" style="--hero-sm:url('{% static 'images/phewa-lake-800.webp' %}');--hero-md:url('{% static 'images/phewa-lake-1200.webp' %}');--hero-lg:url('{% static 'images/phewa-lake-1920.webp' %}')">
 
-  <p class="hero__meta mono">Your City<br>Hotel &amp; kitchen</p>
+  <p class="hero__meta mono">{{ hotel.city }}<br>Hotel &amp; kitchen</p>
 
   <h1 class="hero__title">
     <span class="l1">Leave</span>
@@ -33,7 +33,7 @@
 <section class="about" id="about">
   <div class="about__imgs">
     <figure class="about__big rv">
-      <img src="{% static 'images/about-1.jpg' %}" alt="The front of ABC Hotel in evening light" loading="lazy">
+      <img src="{% static 'images/about-1.jpg' %}" alt="The front of {{ hotel.name }} in evening light" loading="lazy">
     </figure>
     <figure class="about__small rv">
       <img src="{% static 'images/about-2.jpg' %}" alt="A brass room key on the reception desk" loading="lazy">
@@ -45,15 +45,14 @@
     <p class="mono label rv">About the house</p>
     <h2 class="rv">A small hotel that <em>knows your name</em> by the second morning.</h2>
     <p class="rv">
-      ABC Hotel has forty rooms, one kitchen and a front desk that answers at any hour.
+      {{ hotel.name }} has {{ hotel.room_count }} rooms, one kitchen and a front desk that answers at any hour.
       We keep it small on purpose, so the person who checks you in is the person who
       brings your tea.
     </p>
-    {# EDIT these three facts to match your hotel #}
     <dl class="facts rv">
-      <div><dt class="mono">Rooms</dt><dd>40</dd></div>
+      <div><dt class="mono">Rooms</dt><dd>{{ hotel.room_count }}</dd></div>
       <div><dt class="mono">Reception</dt><dd>24h</dd></div>
-      <div><dt class="mono">Kitchen opens</dt><dd>07:00</dd></div>
+      {% if hotel.kitchen_opens %}<div><dt class="mono">Kitchen opens</dt><dd>{{ hotel.kitchen_opens }}</dd></div>{% endif %}
     </dl>
   </div>
 </section>
@@ -79,10 +78,10 @@
         <h3 class="room__name">{{ room.room_type.name }}</h3>
         <p class="room__meta mono">
           <span>Sleeps {{ room.room_type.max_occupancy }}</span>
-          <span>Rs. {{ room.price_per_night|floatformat:"0" }} / night</span>
+          <span>{{ room.price_per_night|money }} / night</span>
         </p>
         <p class="room__desc">
-          {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at ABC Hotel.{% endif %}
+          {% if room.description %}{{ room.description|truncatechars:110 }}{% else %}{{ room.room_type.name }} at {{ hotel.name }}.{% endif %}
         </p>
         <a class="link room__link" href="{% url 'hotel:room_detail' room.pk %}">Reserve this room →</a>
       </div>
@@ -102,11 +101,11 @@
 <section class="dining" id="dining">
   <div class="dining__imgs">
     <figure class="dining__big rv">
-      <img src="{% static 'images/food-1.jpg' %}" alt="Steam rising from momo in the ABC kitchen" loading="lazy">
+      <img src="{% static 'images/food-1.jpg' %}" alt="Steam rising from momo in the {{ hotel.short_name }} kitchen" loading="lazy">
       <figcaption class="mono">The pass, 18:40.</figcaption>
     </figure>
     <figure class="dining__small rv">
-      <img src="{% static 'images/food-2.jpg' %}" alt="Long tables in the ABC dining room" loading="lazy">
+      <img src="{% static 'images/food-2.jpg' %}" alt="Long tables in the {{ hotel.short_name }} dining room" loading="lazy">
     </figure>
   </div>
 
@@ -125,12 +124,12 @@
     <div>
       <h3>{{ item.name }}</h3>
       <p>
-        {{ item.description|default:"Prepared fresh in the ABC Hotel kitchen." }}
+        {% if item.description %}{{ item.description }}{% else %}Prepared fresh in the {{ hotel.name }} kitchen.{% endif %}
       </p>
     </div>
 
     <span class="dishes__p mono">
-      Rs. {{ item.price|floatformat:"0" }}
+      {{ item.price|money }}
     </span>
   </li>
 
@@ -157,8 +156,7 @@
     <p class="rv">Dinner is a single long evening, not a rush of turns.
        Tell us when and how many and we'll hold the table.</p>
     <ul class="table__hours mono rv">
-      <li><span>Lunch</span><i></i><b>12:00 – 14:30</b></li>
-      <li><span>Dinner</span><i></i><b>18:30 – 22:30</b></li>
+      {% for meal in hotel.meals %}{% if meal.name != "Breakfast" %}<li><span>{{ meal.name }}</span><i></i><b>{{ meal.opens }} – {{ meal.closes }}</b></li>{% endif %}{% endfor %}
       <li><span>Closed</span><i></i><b>Never</b></li>
     </ul>
   </div>
@@ -186,8 +184,7 @@
         <label class="mono" for="t-time">Time</label>
         <select id="t-time" name="time" required>
           <option value="" disabled selected>Pick</option>
-          <option>12:00</option><option>13:00</option><option>14:00</option>
-          <option>18:30</option><option>19:30</option><option>20:30</option><option>21:30</option>
+          {% for time in hotel.table_times %}<option>{{ time }}</option>{% endfor %}
         </select>
       </div>
       <div class="f">

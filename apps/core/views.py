@@ -1,6 +1,8 @@
 
+from django.conf import settings
 from django.db.models import BooleanField, ExpressionWrapper, Q
 from django.shortcuts import render
+from django.views.decorators.http import require_GET
 
 from apps.hotel.models import Room
 
@@ -68,3 +70,18 @@ def home(request):
         "core/home.html",
         context
     )
+
+
+@require_GET
+def favicon(request):
+    """The hotel's initial in its own colours."""
+    response = render(request, "core/favicon.svg", {"hotel": settings.HOTEL},
+                      content_type="image/svg+xml")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
+
+
+def server_error(request):
+    """The 500 page. Rendered without the request, so nothing that may be
+    broken (session, cart, database) is touched."""
+    return render(None, "500.html", {"hotel": settings.HOTEL}, status=500)

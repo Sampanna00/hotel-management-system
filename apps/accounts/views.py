@@ -79,6 +79,7 @@ class ResetRequestView(PasswordResetView):
     form_class = ResetRequestForm
     email_template_name = "accounts/email/password_reset.txt"
     subject_template_name = "accounts/email/password_reset_subject.txt"
+    extra_email_context = {"hotel": settings.HOTEL}
     success_url = reverse_lazy("accounts:password_reset_done")
 
     COOLDOWN_KEY = "reset_last_sent"

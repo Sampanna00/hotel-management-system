@@ -1,11 +1,13 @@
 import datetime
 
 from django import forms
+from django.conf import settings
 from django.core.validators import RegexValidator
 from django.utils import timezone
 
+from apps.core.money import money
+
 from .models import (
-    TABLE_TIME_SLOTS,
     DeliveryZone,
     Order,
     RestaurantTable,
@@ -43,8 +45,7 @@ class TableReservationForm(forms.Form):
     )
     time = forms.TypedChoiceField(
         choices=[("", "Pick")] + [
-            (slot.strftime("%H:%M"), slot.strftime("%H:%M"))
-            for slot in TABLE_TIME_SLOTS
+            (slot, slot) for slot in settings.HOTEL["table_times"]
         ],
         coerce=_parse_slot,
     )
@@ -117,9 +118,9 @@ class TableChoiceField(forms.ModelChoiceField):
 
 class ZoneChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, zone):
-        label = f"{zone.name} · Rs. {zone.delivery_fee:,.0f} delivery"
+        label = f"{zone.name} · {money(zone.delivery_fee)} delivery"
         if zone.minimum_order_amount:
-            label += f" · min. order Rs. {zone.minimum_order_amount:,.0f}"
+            label += f" · min. order {money(zone.minimum_order_amount)}"
         return label + f" · about {zone.estimated_delivery_minutes} min"
 
 

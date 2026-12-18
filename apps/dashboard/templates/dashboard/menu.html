@@ -1,6 +1,6 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Menu · Staff · ABC Hotel{% endblock %}
+{% block title %}Menu · Staff · {{ hotel.name }}{% endblock %}
 
 {% block board %}
 <div class="dash__row">
@@ -37,7 +37,7 @@
             <span><b>{{ item.name }}</b>{% if item.description %}<br><span class="mono">{{ item.description|truncatechars:70 }}</span>{% endif %}</span>
           </div>
         </td>
-        <td>Rs. {{ item.price|floatformat:"0g" }}</td>
+        <td>{{ item.price|money }}</td>
         <td>
           {% if item.is_available %}<span class="status status--confirmed mono">Available</span>
           {% else %}<span class="status status--cancelled mono">Sold out</span>{% endif %}

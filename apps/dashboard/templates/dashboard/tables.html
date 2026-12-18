@@ -1,6 +1,6 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Table bookings · Staff · ABC Hotel{% endblock %}
+{% block title %}Table bookings · Staff · {{ hotel.name }}{% endblock %}
 {% block extra_head %}
 {# New bookings can come in while the page is open. #}
 <meta http-equiv="refresh" content="60">

@@ -6,14 +6,19 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management import CommandError, call_command
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core.money import amount, money
+from apps.core.views import server_error
 from apps.hotel.models import Room, RoomType
 from apps.reservations.models import Reservation
 from apps.restaurant.models import FoodCategory, MenuItem, Order, RestaurantTable, TableReservation
+from config.branding import COLOURS, load_hotel
 
 
 class PhotoStorageTests(SimpleTestCase):
@@ -355,6 +360,86 @@ class DemoSiteTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("username", form.errors)
         self.assertIn("email", form.errors)
+
+
+class BrandingTests(SimpleTestCase):
+    """The hotel's details come from environment variables."""
+
+    EVEREST = {
+        "SITE_NAME": "Everest Lodge & Spa",
+        "HOTEL_STREET": "12 Hill Road",
+        "HOTEL_CITY": "Namche",
+        "HOTEL_PHONE": "+977 1-234 5678",
+        "HOTEL_CURRENCY": "usd",
+        "HOTEL_CURRENCY_SYMBOL": "$",
+        "HOTEL_CURRENCY_DECIMALS": "2",
+        "HOTEL_COLOR_ACCENT": "#0A64C8",
+        "HOTEL_BREAKFAST": "none",
+        "HOTEL_DINNER": "17:00-21:00",
+    }
+
+    def test_nothing_set_gives_the_demo_hotel(self):
+        for env in ({}, {"SITE_NAME": "", "HOTEL_PHONE": " "}):
+            hotel = load_hotel(env)
+            self.assertEqual(hotel["name"], "ABC Hotel")
+            self.assertEqual((hotel["short_name"], hotel["name_rest"]), ("ABC", "Hotel"))
+            self.assertEqual(hotel["currency_prefix"], "Rs. ")
+            self.assertEqual(hotel["colour_css"], "")
+            # Placeholder contact details are not given to search engines.
+            self.assertEqual(hotel["schema"], {})
+
+    def test_default_colours_match_the_stylesheet(self):
+        css = (settings.BASE_DIR / "static/css/site.css").read_text()
+        for name, colour in COLOURS.values():
+            self.assertIn(f"--{name}:{colour}", css)
+            rgb = ",".join(str(int(colour[i:i + 2], 16)) for i in (1, 3, 5))
+            if f"var(--{name}-rgb)" in css:
+                self.assertIn(f"--{name}-rgb:{rgb};", css)
+
+    def test_own_details(self):
+        hotel = load_hotel(self.EVEREST)
+        self.assertEqual((hotel["short_name"], hotel["name_rest"]), ("Everest", "Lodge & Spa"))
+        self.assertEqual(hotel["phone_link"], "+97712345678")
+        self.assertIn("--rust:#0A64C8;--rust-rgb:10,100,200;--rust-dark:", hotel["colour_css"])
+        self.assertEqual([m["name"] for m in hotel["meals"]], ["Lunch", "Dinner"])
+        self.assertEqual(hotel["kitchen_closes"], "21:00")
+        self.assertEqual(hotel["schema"]["address"]["addressLocality"], "Namche")
+
+    def test_mistakes_are_named(self):
+        for variable, value in [
+            ("HOTEL_COLOR_INK", "red;}</style>"), ("HOTEL_LUNCH", "noon"),
+            ("HOTEL_CHECKIN_TIME", "2pm"), ("HOTEL_TABLE_TIMES", "12:00,late"),
+            ("HOTEL_LOGO_URL", "javascript:alert(1)"), ("HOTEL_CURRENCY_DECIMALS", "x"),
+        ]:
+            with self.subTest(variable), self.assertRaisesMessage(ImproperlyConfigured, variable):
+                load_hotel({variable: value})
+
+    def test_prices(self):
+        self.assertEqual(money(Decimal("4500.50")), "Rs. 4,501")
+        self.assertEqual(money(None), "")
+        with override_settings(HOTEL=load_hotel(self.EVEREST)):
+            self.assertEqual(money(Decimal("4500.5")), "$4,500.50")
+            self.assertEqual(amount(0), "0.00")
+
+    def test_error_page_and_favicon_use_the_hotel(self):
+        with override_settings(HOTEL=load_hotel(self.EVEREST)):
+            page = server_error(None)
+            self.assertEqual(page.status_code, 500)
+            self.assertContains(page, "Everest Lodge &amp; Spa", status_code=500)
+            self.assertContains(page, "--rust:#0A64C8", status_code=500)
+            self.assertContains(self.client.get("/favicon.svg"), "#0A64C8")
+
+    def test_email_subject_is_not_html_escaped(self):
+        subject = render_to_string("accounts/email/password_reset_subject.txt",
+                                   {"hotel": load_hotel(self.EVEREST)})
+        self.assertEqual(subject.strip(), "Reset your password - Everest Lodge & Spa")
+
+
+class LoginPageNameTests(TestCase):
+    def test_login_page_shows_the_hotel_not_the_web_address(self):
+        # Django's login view has a site_name of its own (the host name).
+        self.assertContains(self.client.get(reverse("accounts:login")),
+                            f"<title>Log in · {settings.SITE_NAME}</title>")
 
 
 class FaviconTests(SimpleTestCase):
