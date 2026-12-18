@@ -400,9 +400,12 @@ class BrandingTests(SimpleTestCase):
         hotel = load_hotel(self.EVEREST)
         self.assertEqual((hotel["short_name"], hotel["name_rest"]), ("Everest", "Lodge & Spa"))
         self.assertEqual(hotel["phone_link"], "+97712345678")
-        self.assertIn("--rust:#0A64C8;--rust-rgb:10,100,200;--rust-dark:", hotel["colour_css"])
+        self.assertIn("--brick:#0A64C8;--brick-rgb:10,100,200", hotel["colour_css"])
         self.assertEqual([m["name"] for m in hotel["meals"]], ["Lunch", "Dinner"])
         self.assertEqual(hotel["kitchen_closes"], "21:00")
+        self.assertEqual([(r["time"], r["title"]) for r in hotel["day"]], [
+            ("11:00", "Check-out"), ("12:00", "Lunch"), ("14:00", "Check-in"), ("17:00", "Dinner"),
+        ])
         self.assertEqual(hotel["schema"]["address"]["addressLocality"], "Namche")
 
     def test_mistakes_are_named(self):
@@ -426,7 +429,7 @@ class BrandingTests(SimpleTestCase):
             page = server_error(None)
             self.assertEqual(page.status_code, 500)
             self.assertContains(page, "Everest Lodge &amp; Spa", status_code=500)
-            self.assertContains(page, "--rust:#0A64C8", status_code=500)
+            self.assertContains(page, "--brick:#0A64C8", status_code=500)
             self.assertContains(self.client.get("/favicon.svg"), "#0A64C8")
 
     def test_email_subject_is_not_html_escaped(self):

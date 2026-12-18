@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Photo credits | {{ hotel.name }}{% endblock %}
+
+{% block content %}
+<header class="pagehead"><h1>Photo <em>credits.</em></h1></header>
+<div class="credits">
+  <p>Thank you to the photographers who share their work. The photos are for illustration: some show other hotels and restaurants. All were resized, and some cropped.</p>
+  <ul>
+    {% for c in credits %}
+    <li>
+      <b>{{ c.used }}</b>
+      <span><a class="link" href="{{ c.page }}" rel="noopener">{{ c.title }}</a> by {{ c.author }},
+      <a class="link" href="{{ c.licence_url }}" rel="license noopener">{{ c.licence }}</a></span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

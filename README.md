@@ -140,11 +140,11 @@ message naming the setting. The code is in `config/branding.py`.
 | `HOTEL_SHORT_NAME` | `Everest` | Text logo; default: first word of the name |
 | `HOTEL_LOGO_URL` | `https://...` | Picture logo, replaces the text one |
 | `HOTEL_APP_ICON_URL` | `https://...` | 180x180 PNG for phone home screens |
-| `HOTEL_COLOR_ACCENT` | `"#B5441B"` | Main buttons |
-| `HOTEL_COLOR_HIGHLIGHT` | `"#C29A52"` | Second buttons, notices |
-| `HOTEL_COLOR_INK` | `"#16120E"` | Text, dark footer |
-| `HOTEL_COLOR_PAPER`, `HOTEL_COLOR_PAPER_DARK` | `"#EEE7D9"` | Background, shaded sections |
-| `HOTEL_COLOR_KITCHEN` | `"#232C1D"` | Restaurant sections |
+| `HOTEL_COLOR_MAIN` | `"#14513F"` | Page headers, prices (white text on top) |
+| `HOTEL_COLOR_ACCENT` | `"#B23A22"` | Buttons, day timetable (white text on top) |
+| `HOTEL_COLOR_FOOTER` | `"#FFB938"` | Footer (dark text on top) |
+| `HOTEL_COLOR_INK` | `"#14201C"` | Text |
+| `HOTEL_COLOR_PAPER`, `HOTEL_COLOR_PAPER_DARK` | `"#FFFFFF"` | Background, shaded sections |
 | `HOTEL_STREET`, `HOTEL_CITY` | `12 Hill Road` | |
 | `HOTEL_MAP_URL` | `https://maps.app.goo.gl/...` | Default: a map search for the address |
 | `HOTEL_PHONE`, `HOTEL_EMAIL` | `+977 1 234 5678` | |
@@ -152,7 +152,7 @@ message naming the setting. The code is in `config/branding.py`.
 | `HOTEL_CURRENCY` | `NPR` | Three-letter code, for search engines |
 | `HOTEL_CURRENCY_SYMBOL` | `Rs.` | Shown before prices |
 | `HOTEL_CURRENCY_DECIMALS` | `0` | `2` to show cents |
-| `HOTEL_CHECKIN_TIME`, `HOTEL_CHECKOUT_TIME` | `14:00` | Given to search engines |
+| `HOTEL_CHECKIN_TIME`, `HOTEL_CHECKOUT_TIME` | `14:00` | Home page timetable, search engines |
 | `HOTEL_BREAKFAST`, `HOTEL_LUNCH`, `HOTEL_DINNER` | `12:00-14:30` | `none` leaves the meal out |
 | `HOTEL_TABLE_TIMES` | `12:00,13:00,18:30` | Times guests can book a table |
 | `HOTEL_ROOM_COUNT`, `HOTEL_CUISINE` | `40`, `Nepali` | |
@@ -161,9 +161,9 @@ message naming the setting. The code is in `config/branding.py`.
 In `.env`, keep the quotes around colours; on Render, leave them out.
 
 Also set `DEFAULT_FROM_EMAIL` to the hotel's own sender, and leave `DEMO_MODE`
-off. Still to change by hand for each hotel: the photos in `static/images/`,
-and the home page wording (headline, "About the house", guest comments) in
-`apps/core/templates/core/home.html`.
+off. Still to change by hand for each hotel: the photos in `static/images/`
+(and their credits in `apps/core/photo_credits.py`), and the home page wording
+(the introduction and guest comments) in `apps/core/templates/core/home.html`.
 
 ## Deploying
 

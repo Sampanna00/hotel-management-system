@@ -19,15 +19,13 @@ from django.core.exceptions import ImproperlyConfigured
 # Variable -> (CSS variable, demo colour). The same colours are the defaults
 # in static/css/site.css.
 COLOURS = {
-    "HOTEL_COLOR_PAPER": ("paper", "#EEE7D9"),        # page background
-    "HOTEL_COLOR_PAPER_DARK": ("paper-2", "#E2D9C6"),  # shaded sections
-    "HOTEL_COLOR_INK": ("ink", "#16120E"),            # text, dark footer
-    "HOTEL_COLOR_ACCENT": ("rust", "#B5441B"),        # main buttons
-    "HOTEL_COLOR_HIGHLIGHT": ("brass", "#C29A52"),    # second buttons, notices
-    "HOTEL_COLOR_KITCHEN": ("moss", "#232C1D"),       # restaurant sections
+    "HOTEL_COLOR_MAIN": ("green", "#14513F"),         # page headers, prices
+    "HOTEL_COLOR_ACCENT": ("brick", "#B23A22"),       # buttons, day timetable
+    "HOTEL_COLOR_FOOTER": ("lamp", "#FFB938"),        # footer
+    "HOTEL_COLOR_INK": ("ink", "#14201C"),            # text
+    "HOTEL_COLOR_PAPER": ("paper", "#FFFFFF"),        # page background
+    "HOTEL_COLOR_PAPER_DARK": ("paper-2", "#E3ECE5"),  # shaded sections
 }
-# Darker versions used for text on a tint, worked out from the main colour.
-DARKER = {"rust": 0.78, "brass": 0.55}
 
 
 def _rgb(hex_colour):
@@ -43,16 +41,13 @@ def _colours(get):
     for variable, (name, default) in COLOURS.items():
         value = get(variable, default)
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
-            raise ImproperlyConfigured(f'{variable} must look like "#B5441B", not "{value}".')
+            raise ImproperlyConfigured(f'{variable} must look like "#B23A22", not "{value}".')
         colours[name.replace("-", "_")] = value
         if value.upper() == default:
             continue
         rgb = _rgb(value)
         css.append(f"--{name}:{value}")
         css.append(f"--{name}-rgb:{','.join(map(str, rgb))}")
-        if name in DARKER:
-            dark = ",".join(str(round(c * DARKER[name])) for c in rgb)
-            css.append(f"--{name}-dark:rgb({dark})")
     return colours, f":root{{{';'.join(css)}}}" if css else ""
 
 
@@ -86,6 +81,25 @@ def _meals(get):
     return meals
 
 
+def _day(meals, table_times, checkin, checkout):
+    """The home page's "A day at the hotel" timetable, in time order."""
+    rows = [
+        {"time": checkout, "title": "Check-out", "text": "Hand your key in at reception."},
+        {"time": checkin, "title": "Check-in", "text": "Rooms are ready from now on."},
+    ]
+    for meal in meals:
+        text = {
+            "Breakfast": f"Served until {meal['closes']}.",
+            "Lunch": f"The kitchen serves until {meal['closes']}.",
+            "Dinner": f"Kitchen closes at {meal['closes']}.",
+        }[meal["name"]]
+        last_table = max(table_times)
+        if meal["name"] == "Dinner" and last_table >= meal["opens"]:
+            text = f"Last tables at {last_table}, kitchen closes at {meal['closes']}."
+        rows.append({"time": meal["opens"], "title": meal["name"], "text": text})
+    return sorted(rows, key=lambda row: row["time"])
+
+
 def _url(get, variable):
     value = get(variable, "")
     if value and not value.startswith(("https://", "http://")):
@@ -115,7 +129,13 @@ def load_hotel(env):
     if decimals not in ("0", "2"):
         raise ImproperlyConfigured("HOTEL_CURRENCY_DECIMALS must be 0 or 2.")
 
-    table_times = get("HOTEL_TABLE_TIMES", "12:00,13:00,14:00,18:30,19:30,20:30,21:30")
+    # Seating times offered when booking a table.
+    table_times = [
+        f"{_time('HOTEL_TABLE_TIMES', time):%H:%M}"
+        for time in get("HOTEL_TABLE_TIMES", "12:00,13:00,14:00,18:30,19:30,20:30,21:30").split(",")
+    ]
+    checkin = f"{_time('HOTEL_CHECKIN_TIME', get('HOTEL_CHECKIN_TIME', '14:00')):%H:%M}"
+    checkout = f"{_time('HOTEL_CHECKOUT_TIME', get('HOTEL_CHECKOUT_TIME', '11:00')):%H:%M}"
     colours, colour_css = _colours(get)
     meals = _meals(get)
 
@@ -137,8 +157,8 @@ def load_hotel(env):
         "initial": short_name[0].upper(),
         "description": get(
             "SITE_DESCRIPTION",
-            "A small hotel and kitchen with the lights left on: book a room, "
-            "order Nepali food or reserve a table online.",
+            "A small hotel with a Nepali kitchen: book a room, "
+            "order food or reserve a table online.",
         ),
         "logo_url": _url(get, "HOTEL_LOGO_URL"),
         "app_icon_url": _url(get, "HOTEL_APP_ICON_URL"),
@@ -160,12 +180,11 @@ def load_hotel(env):
         "currency": get("HOTEL_CURRENCY", "NPR").upper(),
         "currency_prefix": symbol + (" " if symbol[-1].isalpha() or symbol[-1] == "." else ""),
         "currency_decimals": int(decimals),
-        "checkin_time": f"{_time('HOTEL_CHECKIN_TIME', get('HOTEL_CHECKIN_TIME', '14:00')):%H:%M}",
-        "checkout_time": f"{_time('HOTEL_CHECKOUT_TIME', get('HOTEL_CHECKOUT_TIME', '11:00')):%H:%M}",
+        "checkin_time": checkin,
+        "checkout_time": checkout,
+        "day": _day(meals, table_times, checkin, checkout),
         "meals": meals,
-        "kitchen_opens": meals[0]["opens"] if meals else "",
         "kitchen_closes": meals[-1]["closes"] if meals else "",
-        # Seating times offered when booking a table.
-        "table_times": [f"{_time('HOTEL_TABLE_TIMES', t):%H:%M}" for t in table_times.split(",")],
+        "table_times": table_times,
         "schema": schema,
     }

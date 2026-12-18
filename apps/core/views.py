@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET
 
 from apps.hotel.models import Room
 
+from .photo_credits import PHOTO_CREDITS
 from .seo import hotel_schema
 from apps.restaurant.models import MenuItem
 
@@ -85,3 +86,7 @@ def server_error(request):
     """The 500 page. Rendered without the request, so nothing that may be
     broken (session, cart, database) is touched."""
     return render(None, "500.html", {"hotel": settings.HOTEL}, status=500)
+
+
+def photo_credits(request):
+    return render(request, "core/photo_credits.html", {"credits": PHOTO_CREDITS})
