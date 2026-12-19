@@ -165,6 +165,11 @@ off. Still to change by hand for each hotel: the photos in `static/images/`
 (and their credits in `apps/core/photo_credits.py`), and the home page wording
 (the introduction and guest comments) in `apps/core/templates/core/home.html`.
 
+The privacy and terms pages (`privacy.html` and `terms.html` in the same
+folder) fill in the hotel's details by themselves, but they are a starting
+point, not legal advice: each hotel should check them, above all how long it
+keeps records and its cancellation rules, before going live.
+
 ## Deploying
 
 The live site runs with `DEBUG=False`, which turns on HTTPS-only cookies and

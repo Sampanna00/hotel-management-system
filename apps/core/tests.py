@@ -438,6 +438,39 @@ class BrandingTests(SimpleTestCase):
         self.assertEqual(subject.strip(), "Reset your password - Everest Lodge & Spa")
 
 
+class LegalPagesTests(TestCase):
+    def test_pages_show_the_hotels_details(self):
+        hotel = load_hotel({"SITE_NAME": "Everest Lodge", "HOTEL_EMAIL": "hi@everest.example",
+                            "HOTEL_CHECKIN_TIME": "15:30"})
+        with override_settings(HOTEL=hotel):
+            for name in ("core:privacy", "core:terms"):
+                response = self.client.get(reverse(name))
+                self.assertContains(response, "Everest Lodge")
+                self.assertContains(response, "mailto:hi@everest.example")
+                self.assertNotContains(response, "ABC")
+            self.assertContains(response, "Check-in is from 15:30")
+
+    def test_demo_wording_only_on_the_demo(self):
+        for demo in (True, False):
+            with override_settings(DEMO_MODE=demo):
+                for name in ("core:privacy", "core:terms"):
+                    with self.subTest(name=name, demo=demo):
+                        body = self.client.get(reverse(name)).content.decode()
+                        self.assertEqual("This is a demo site." in body, demo)
+
+    def test_privacy_names_brevo_only_when_used(self):
+        for key in ("", "a-key"):
+            with override_settings(BREVO_API_KEY=key):
+                body = self.client.get(reverse("core:privacy")).content.decode()
+                self.assertEqual("Brevo" in body, bool(key))
+
+    def test_linked_from_footers_and_sign_up(self):
+        for page in ("core:home", "hotel:room_list", "restaurant:menu", "accounts:register"):
+            response = self.client.get(reverse(page))
+            for name in ("core:privacy", "core:terms"):
+                self.assertContains(response, f'href="{reverse(name)}"')
+
+
 class LoginPageNameTests(TestCase):
     def test_login_page_shows_the_hotel_not_the_web_address(self):
         # Django's login view has a site_name of its own (the host name).

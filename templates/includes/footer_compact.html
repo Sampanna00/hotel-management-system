@@ -18,8 +18,8 @@
   <div class="foot__bar mono">
     <span>© {% now "Y" %} {{ hotel.name }} · Reception open 24h</span>
     <nav aria-label="Legal">
-      <a href="#">Privacy</a>
-      <a href="#">Terms</a>
+      <a href="{% url 'core:privacy' %}">Privacy</a>
+      <a href="{% url 'core:terms' %}">Terms</a>
       <a href="{% url 'core:photo_credits' %}">Photo credits</a>
     </nav>
     <a href="#main">Back to top ↑</a>

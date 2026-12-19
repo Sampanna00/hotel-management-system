@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{# The cancellation rules match apps/reservations/rules.py and apps/restaurant/rules.py. Update LEGAL_UPDATED in views.py when this changes. #}
+
+{% block title %}Terms · {{ hotel.name }}{% endblock %}
+{% block description %}How booking rooms and tables, ordering food, paying and cancelling work at {{ hotel.name }}.{% endblock %}
+{% block share_title %}Terms · {{ hotel.name }}{% endblock %}
+
+{% block content %}
+<header class="pagehead"><h1>Terms</h1></header>
+<div class="legal">
+  <p class="legal__date">Last updated {{ updated|date:"j F Y" }}</p>
+  {% if demo_mode %}
+  <p class="legal__demo"><b>This is a demo site.</b> No real rooms, tables or food are involved, and nothing you book or order here will be provided or charged. The terms below show how a working hotel's page would read.</p>
+  {% endif %}
+  <p>These terms apply when you book or order from {{ hotel.name }} on this website.</p>
+
+  <h2>Your account</h2>
+  <p>You need an account with a confirmed email address to book or order. Please give correct details, keep your password to yourself, and tell us if you think someone else has used your account.</p>
+
+  <h2>Room bookings</h2>
+  <ul>
+    <li>A booking is a request until we confirm it. We'll email you when we confirm it or if we can't accept it.</li>
+    <li>The price is the nightly rate shown when you book, times the number of nights. You pay at the hotel.</li>
+    <li>Check-in is from {{ hotel.checkin_time }} and check-out is by {{ hotel.checkout_time }}.</li>
+    <li>You can cancel on the website under “My bookings” up to and including your check-in date, as long as you haven't checked in.</li>
+  </ul>
+
+  <h2>Table bookings</h2>
+  <ul>
+    <li>A table is held once we confirm it. There's nothing to pay for booking.</li>
+    <li>You can cancel on the website any time before the booking starts. If you're running late, please call us.</li>
+  </ul>
+
+  <h2>Food orders</h2>
+  <ul>
+    <li>Prices are in {{ hotel.currency }}. You pay in cash.</li>
+    <li>Delivery is only to the areas listed at checkout. Each has its own fee, and some have a minimum order. Delivery times are estimates.</li>
+    <li>You can cancel on the website until the kitchen starts on your order. After that, please call us.</li>
+    <li>Tell us about allergies before you order. If an allergy is serious, please call us first.</li>
+  </ul>
+
+  <h2>If we have to change or cancel</h2>
+  <p>Sometimes we can't provide a room, table or dish. If so, we'll tell you as soon as we can. We don't take payment on this website, so there's no online payment to refund.</p>
+
+  <h2>Using this website</h2>
+  <p>Please don't make false bookings, try to get into other people's accounts, or disrupt the website. We may cancel bookings or close accounts that do. Some photos are for illustration; see the <a class="link" href="{% url 'core:photo_credits' %}">photo credits</a>.</p>
+
+  <h2>Your legal rights</h2>
+  <p>Nothing here takes away rights the law gives you. We may update these terms; the ones shown when you booked apply to that booking.</p>
+
+  <h2>Contact</h2>
+  {% include "includes/legal_contact.html" %}
+  <p>See also our <a class="link" href="{% url 'core:privacy' %}">privacy page</a>.</p>
+</div>
+{% endblock %}

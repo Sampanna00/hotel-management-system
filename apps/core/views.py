@@ -1,4 +1,6 @@
 
+import datetime
+
 from django.conf import settings
 from django.db.models import BooleanField, ExpressionWrapper, Q
 from django.shortcuts import render
@@ -13,6 +15,9 @@ from apps.restaurant.models import MenuItem
 
 HOME_ROOMS = 4
 HOME_DISHES = 4
+
+# Change this when the wording of the privacy or terms page changes.
+LEGAL_UPDATED = datetime.date(2026, 12, 19)
 
 
 def one_room_per_type(rooms):
@@ -90,3 +95,14 @@ def server_error(request):
 
 def photo_credits(request):
     return render(request, "core/photo_credits.html", {"credits": PHOTO_CREDITS})
+
+
+def privacy(request):
+    return render(request, "core/privacy.html", {
+        "updated": LEGAL_UPDATED,
+        "uses_brevo": bool(settings.BREVO_API_KEY),
+    })
+
+
+def terms(request):
+    return render(request, "core/terms.html", {"updated": LEGAL_UPDATED})

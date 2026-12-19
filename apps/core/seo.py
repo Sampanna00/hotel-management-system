@@ -139,12 +139,15 @@ class PageSitemap(Sitemap):
     changefreq = "weekly"
 
     def items(self):
-        return ["core:home", "hotel:room_list", "restaurant:menu", "restaurant:book_table"]
+        return ["core:home", "hotel:room_list", "restaurant:menu", "restaurant:book_table",
+                "core:privacy", "core:terms"]
 
     def location(self, item):
         return reverse(item)
 
     def priority(self, item):
+        if item in ("core:privacy", "core:terms"):
+            return 0.2
         return 1.0 if item == "core:home" else 0.8
 
 

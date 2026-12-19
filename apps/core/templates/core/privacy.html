@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{# Describes what the code really does. If you add a service, a cookie or online payment, update this page and LEGAL_UPDATED in views.py. #}
+
+{% block title %}Privacy · {{ hotel.name }}{% endblock %}
+{% block description %}What {{ hotel.name }} collects when you book or order online, who sees it and how to have it removed.{% endblock %}
+{% block share_title %}Privacy · {{ hotel.name }}{% endblock %}
+
+{% block content %}
+<header class="pagehead"><h1>Privacy</h1></header>
+<div class="legal">
+  <p class="legal__date">Last updated {{ updated|date:"j F Y" }}</p>
+  {% if demo_mode %}
+  <p class="legal__demo"><b>This is a demo site.</b> Bookings and orders are deleted every night, and accounts not used for 30 days are deleted too. Please don't enter anything sensitive.</p>
+  {% endif %}
+  <p>This page explains what {{ hotel.name }} collects when you use this website, why, and what you can ask us to do with it.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>Your account:</b> name, username, email address, and phone number if you give one. Your password is stored scrambled, so nobody here can read it.</li>
+    <li><b>Room bookings:</b> the room, dates, number of guests and any special requests.</li>
+    <li><b>Table bookings:</b> name, phone number, date, time, number of guests and any notes.</li>
+    <li><b>Food orders:</b> what you ordered, any instructions and, for delivery, the recipient's name, phone number, address and landmark.</li>
+  </ul>
+  <p>Notes can include things like allergies. Only tell us what we need to look after you. We don't ask for card or bank details on this website.</p>
+
+  <h2>What we use it for</h2>
+  <p>To handle your bookings and orders, to reach you about them, and to keep your account secure. The emails we send are confirmations, updates and account messages. We don't sell your details or use them for advertising.</p>
+
+  <h2>Who can see it</h2>
+  <p>Hotel staff who handle your booking or order. We also use these companies to run the website, and they handle data for us:</p>
+  <ul>
+    <li><b>Render</b> runs the website. Like most web hosts, it may log technical details such as your IP address.</li>
+    <li><b>Supabase</b> stores our database{% if media_origin %} and the room and dish photos{% endif %}.</li>
+    {% if uses_brevo %}<li><b>Brevo</b> delivers our emails, so it receives your email address and the message.</li>{% endif %}
+    <li><b>Google Fonts</b> supplies the lettering. Your browser fetches it from Google, which sees your IP address.</li>
+  </ul>
+  <p>These companies may store data outside your country. We may also share details if the law requires it.</p>
+
+  <h2>Cookies</h2>
+  <p>We only use cookies the website needs to work: one keeps you logged in and remembers your food order, one protects our forms from misuse, and one may briefly carry messages such as “Booking received”. If you tick “Remember for 30 days”, you stay logged in for that long. There are no advertising or tracking cookies.</p>
+
+  <h2>How long we keep it</h2>
+  {% if demo_mode %}
+  <p>On this demo, bookings and orders are deleted every night. Accounts are deleted after 30 days without a login.</p>
+  {% else %}
+  <p>We keep your account until you ask us to close it. We keep booking and order records for as long as we need them to run the hotel and meet our legal and accounting duties.</p>
+  {% endif %}
+
+  <h2>Your choices</h2>
+  <p>You can ask us for a copy of your details, or to correct or delete them. Write to <a class="link" href="mailto:{{ hotel.email }}">{{ hotel.email }}</a> from the email address on your account. We may have to keep some records if the law requires it, and we'll tell you if so.</p>
+
+  <h2>Contact</h2>
+  {% include "includes/legal_contact.html" %}
+  <p>See also our <a class="link" href="{% url 'core:terms' %}">terms</a>.</p>
+</div>
+{% endblock %}

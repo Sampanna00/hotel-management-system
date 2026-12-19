@@ -650,6 +650,18 @@ a.dash__btn{display:inline-block}
 .credits span{overflow-wrap:anywhere}
 @media (max-width:640px){.credits li{grid-template-columns:1fr}}
 
+/* Privacy and terms */
+.legal{padding:0 var(--pad) 6rem;max-width:calc(42rem + 2 * var(--pad))}
+.legal h2{font-size:1.7rem;font-weight:500;line-height:1.1;margin:2.4rem 0 .8rem}
+.legal p+p,.legal ul+p{margin-top:.9rem}
+.legal p+ul{margin-top:.9rem}
+.legal ul{list-style:disc;padding-left:1.2rem;display:grid;gap:.5rem}
+.legal b{font-weight:600}
+.legal__date{opacity:.8}
+.legal__demo{background:var(--paper-2);padding:1rem 1.2rem}
+.authbox__legal{font-size:.84rem;line-height:1.5;color:#4C5752}
+.authbox__legal a{color:var(--auth-accent);text-decoration:underline}
+
 /* ═══ WHITE, YELLOW AND INK: shared pieces ═══ */
 :focus-visible{outline-color:var(--ink)}
 .btn,.nav__cta,.slip__go,.finder__go,.authbox__btn:not(.authbox__btn--ghost){background:var(--brick);color:#fff;font-weight:600}
