@@ -5,6 +5,36 @@
 A hotel and restaurant website built with Django: guests book rooms and
 tables and order food online; staff handle everything from a dashboard.
 
+**Live demo:** https://abc-hotel-vvni.onrender.com (the login page has one-tap
+demo logins; after a quiet spell the first page can take up to a minute)
+
+<img src="docs/screenshots/home.webp" alt="Home page: the hotel at dusk with a room search" width="100%">
+
+## Screenshots
+
+| Find a room | Check dates and price |
+| --- | --- |
+| <img src="docs/screenshots/rooms.webp" alt="Room list with a search by date, guests and type" width="100%"> | <img src="docs/screenshots/room.webp" alt="A suite with its price and availability for the chosen dates" width="100%"> |
+
+| Menu | Staff: food orders |
+| --- | --- |
+| <img src="docs/screenshots/menu.webp" alt="Restaurant menu with prices and buttons to add dishes" width="100%"> | <img src="docs/screenshots/food-orders.webp" alt="Board of new, preparing and ready orders" width="100%"> |
+
+**Staff: front desk**
+
+<img src="docs/screenshots/front-desk.webp" alt="Guests arriving, leaving and staying today" width="100%">
+
+**On a phone**
+
+<p>
+  <img src="docs/screenshots/phone-home.webp" alt="Home page on a phone" width="32%">
+  <img src="docs/screenshots/phone-room.webp" alt="Room page on a phone" width="32%">
+  <img src="docs/screenshots/phone-menu.webp" alt="Menu on a phone" width="32%">
+</p>
+
+Guests shown are made up. Photographers are listed on the site's
+[photo credits](https://abc-hotel-vvni.onrender.com/photo-credits/) page.
+
 ## Features
 
 - **Rooms:** browse rooms, check availability and book (no double bookings).
